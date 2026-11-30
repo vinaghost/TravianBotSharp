@@ -5,17 +5,61 @@ namespace MainCore.Services
         public bool IsExecuting { get; set; } = false;
         public StatusEnums Status { get; set; } = StatusEnums.Offline;
         public CancellationTokenSource? CancellationTokenSource { get; set; }
-        public List<BaseTask> Tasks { get; } = [];
 
-        private void AddTask(BaseTask task, bool first)
+        // Tasks are touched by the timer loop, the UI and rx handlers on different threads,
+        // so the list is private and every access goes through this lock.
+        private readonly Lock _lock = new();
+        private readonly List<BaseTask> _tasks = [];
+
+        /// <summary>Returns a copy, so callers can enumerate it while other threads add or remove tasks.</summary>
+        public List<BaseTask> GetTasks()
         {
-            if (first)
+            lock (_lock)
             {
-                var firstTask = Tasks.OrderBy(x => x.ExecuteAt).FirstOrDefault();
-                if (firstTask is not null)
+                return [.. _tasks];
+            }
+        }
+
+        public void Add<T>(T task, bool first) where T : AccountTask
+        {
+            lock (_lock)
+            {
+                var existingTask = _tasks.OfType<T>().FirstOrDefault(x => x.Key == task.Key);
+                if (existingTask is not null)
                 {
-                    task.ExecuteAt = firstTask.ExecuteAt.AddHours(-1);
+                    if (existingTask.ExecuteAt > task.ExecuteAt)
+                    {
+                        _tasks.Remove(existingTask);
+                    }
+                    else if (first)
+                    {
+                        var firstTask = _tasks.OrderBy(x => x.ExecuteAt).FirstOrDefault();
+                        if (firstTask is not null)
+                        {
+                            task.ExecuteAt = firstTask.ExecuteAt.AddHours(-1);
+
+                            if (existingTask.ExecuteAt > task.ExecuteAt)
+                            {
+                                _tasks.Remove(existingTask);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        return;
+                    }
                 }
+
+                if (first)
+                {
+                    var firstTask = _tasks.OrderBy(x => x.ExecuteAt).FirstOrDefault();
+                    if (firstTask is not null)
+                    {
+                        task.ExecuteAt = firstTask.ExecuteAt.AddHours(-1);
+                    }
+                }
+
+                _tasks.Add(task);
             }
 
             if (task is VillageTask villageTask)
@@ -23,42 +67,50 @@ namespace MainCore.Services
                 rxQueue.Enqueue(new VillageTaskAdded(villageTask));
             }
 
-            Tasks.Add(task);
             rxQueue.Enqueue(new TasksModified(accountId));
-        }
-
-        public void Add<T>(T task, bool first) where T : BaseTask
-        {
-            AddTask(task, first);
         }
 
         public void Remove(BaseTask task)
         {
-            Tasks.Remove(task);
+            lock (_lock)
+            {
+                _tasks.Remove(task);
+            }
+
             rxQueue.Enqueue(new TasksModified(accountId));
         }
 
         public void Remove<T>() where T : AccountTask
         {
-            var task = Tasks.OfType<T>().FirstOrDefault(x => x.AccountId == accountId);
-            if (task is null) return;
+            lock (_lock)
+            {
+                var task = _tasks.OfType<T>().FirstOrDefault(x => x.AccountId == accountId);
+                if (task is null) return;
 
-            Tasks.Remove(task);
+                _tasks.Remove(task);
+            }
         }
 
         public void Remove<T>(VillageId villageId) where T : VillageTask
         {
-            var task = Tasks.OfType<T>().FirstOrDefault(x => x.AccountId == accountId && x.VillageId == villageId);
-            if (task is null) return;
+            lock (_lock)
+            {
+                var task = _tasks.OfType<T>().FirstOrDefault(x => x.AccountId == accountId && x.VillageId == villageId);
+                if (task is null) return;
 
-            Tasks.Remove(task);
+                _tasks.Remove(task);
+            }
         }
 
         public void Clear()
         {
-            if (Tasks.Count == 0) return;
+            lock (_lock)
+            {
+                if (_tasks.Count == 0) return;
 
-            Tasks.Clear();
+                _tasks.Clear();
+            }
+
             rxQueue.Enqueue(new TasksModified(accountId));
         }
 

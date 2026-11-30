@@ -91,9 +91,8 @@ public sealed class TimerManager
 
         var status = actor.Status;
         if (status != StatusEnums.Online) return;
-        var tasks = actor.Tasks.OrderBy(x => x.ExecuteAt).ToList();
-        if (tasks.Count == 0) return;
-        var task = tasks[0];
+        var task = actor.GetTasks().OrderBy(x => x.ExecuteAt).FirstOrDefault();
+        if (task is null) return;
 
         if (task.ExecuteAt > DateTime.Now) return;
 
