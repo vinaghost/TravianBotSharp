@@ -1,6 +1,7 @@
 # 23 - Default setting filling is computed globally, not per account/village
 
 **Severity:** Medium
+**Status:** ✅ DONE - startup fills missing settings separately for each account and village without overwriting existing values. The per-village initializer also respects existing and pending settings. Village and account setting saves update existing rows or insert missing rows, including both account-settings UI surfaces. SQLite tests cover per-owner repair, repeated initialization, preserved values and saves.
 
 ## Location
 - `MainCore\Infrasturecture\AppDbContext.cs` lines 55-100 (`GetMissingAccountSettings`, `FillAccountSettings`)

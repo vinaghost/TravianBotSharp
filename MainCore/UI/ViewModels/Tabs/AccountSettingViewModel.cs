@@ -199,13 +199,7 @@ namespace MainCore.UI.ViewModels.Tabs
 
             if (settings.Count == 0) return;
             using var context = _contextFactory.CreateDbContext();
-            foreach (var setting in settings)
-            {
-                context.AccountsSetting
-                    .Where(x => x.AccountId == accountId.Value)
-                    .Where(x => x.Setting == setting.Key)
-                    .ExecuteUpdate(x => x.SetProperty(x => x.Value, setting.Value));
-            }
+            context.SaveAccountSetting(accountId, settings);
         }
     }
 }
