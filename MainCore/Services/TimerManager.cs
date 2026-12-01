@@ -175,6 +175,13 @@ public sealed class TimerManager
                 {
                     _taskManager.SetStatus(accountId, StatusEnums.Paused);
                 }
+                else
+                {
+                    // Unknown failure: re-running the task would loop forever, so treat it like Stop.
+                    browser.Logger.Warning("Task failed with an unhandled error. Bot is pausing. Errors: {Errors}", string.Join("; ", result.Errors.Select(x => x.Message)));
+                    await TakeScreenshot(browser);
+                    _taskManager.SetStatus(accountId, StatusEnums.Paused);
+                }
             }
             else
             {
