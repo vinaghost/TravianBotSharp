@@ -1,7 +1,7 @@
 # MainCore - logical bug report (not fixed yet)
 
 Found by static review of the `MainCore` project. Each file describes one bug: location, what can go
-wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03, 04, 05, 06, 07, 08, 09, 11, 12, 13, 14 and 15 are fixed (✅ DONE); the rest are still open.
+wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03, 04, 05, 06, 07, 08, 09, 11, 12, 13, 14, 15 and 16 are fixed (✅ DONE); the rest are still open.
 
 | # | Severity | Status | Bug |
 |---|----------|--------|-----|
@@ -20,7 +20,7 @@ wrong, and why. Line numbers refer to the code at the time of the scan. Status w
 | 13 | Medium | ✅ DONE | [Browser shutdown partial cleanup](13-chrome-browser-shutdown-partial-cleanup.md) |
 | 14 | Low/Medium | ✅ DONE | [ChromeManager.Get race](14-chrome-manager-get-race.md) |
 | 15 | Medium | ✅ DONE | [Adventure parsing empty list / TimeSpan overflow](15-adventure-parsing-empty-list-and-timespan-overflow.md) |
-| 16 | Medium | Open | [Train troop does not clamp amount](16-train-troop-does-not-clamp-amount-to-max.md) |
+| 16 | Medium | ✅ DONE | [Train troop does not clamp amount](16-train-troop-does-not-clamp-amount-to-max.md) |
 | 17 | Medium | Open | [ParseInt sentinel -1 / malformed input](17-parseint-sentinel-minus-one-and-malformed-input.md) |
 | 18 | Medium | Open | [Time-when-enough-resource timeout / immediate retry](18-time-when-enough-resource-timeout-or-immediate-retry.md) |
 | 19 | Medium | Open | [NPC granary percent division by zero](19-npc-granary-percent-division-by-zero.md) |

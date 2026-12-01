@@ -14,6 +14,12 @@ public sealed partial class TrainTroopCommand(ILogger logger)
         var (browser, troop, amount, trainWhenLowResource) = command;
 
         var maxAmount = await browser.CurrentPage.GetMaxAmount(troop);
+        if (maxAmount < 0)
+        {
+            logger.Error("Cannot determine the maximum trainable amount for {Troop}", troop);
+            return Stop.Error;
+        }
+
         if (maxAmount == 0)
         {
             logger.Warning("Cannot train {Troop} because of missing resources", troop);
@@ -25,6 +31,8 @@ public sealed partial class TrainTroopCommand(ILogger logger)
             logger.Warning("Cannot train {Amount} {Troop} because of missing resources", amount, troop);
             return MissingResource.Error;
         }
+
+        amount = Math.Min(amount, maxAmount);
         Result result;
         result = await browser.Input(browser.CurrentPage.GetInputBox(troop), $"{amount}");
         if (result.IsFailed) return result;

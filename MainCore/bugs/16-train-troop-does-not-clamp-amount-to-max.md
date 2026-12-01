@@ -1,6 +1,7 @@
 # 16 - Train troop ignores the available maximum when "train when low resource" is on
 
 **Severity:** Medium
+**Status:** ✅ DONE - training is limited to the available maximum when partial training is enabled; the input and completion log use the same adjusted amount. A zero maximum retains the missing-resource behavior, while a negative parse sentinel is logged and stops the task rather than submitting an invalid amount or silently rescheduling. Broader parser validation remains tracked in bug 17.
 
 ## Location
 `MainCore\Features\TrainTroop\TrainTroopCommand.cs` lines 16-30
