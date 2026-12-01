@@ -1,6 +1,7 @@
 # 20 - NPC overflow check never validates crop against the granary
 
 **Severity:** Medium
+**Status:** ✅ DONE - when overflow is disabled, NPC now checks crop against granary capacity and returns `StorageLimit.Error` with a warning before submitting the trade. Existing warehouse checks and the explicit overflow-allowed setting are unchanged. Tests cover each warehouse resource, crop boundaries, and the overflow override.
 
 ## Location
 `MainCore\Features\NPC\NPCCommand.cs` lines 87-105 (`CheckOverflow`)

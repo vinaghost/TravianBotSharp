@@ -101,6 +101,12 @@ public sealed partial class NPCCommand(
             }
         }
 
+        if (values[3] > storage.Granary)
+        {
+            logger.Warning("Granary doesn't have enough capacity, need {Required} but have {Storage} ({Diff})", values[3], storage.Granary, values[3] - storage.Granary);
+            return StorageLimit.Error;
+        }
+
         return Result.Ok();
     }
 
