@@ -1,4 +1,6 @@
-﻿namespace MainCore.Features.UpgradeBuilding;
+﻿using System.Globalization;
+
+namespace MainCore.Features.UpgradeBuilding;
 
 public static class Parsers
 {
@@ -71,12 +73,25 @@ public static class Parsers
         return nodes;
     }
 
-    public static async Task<TimeSpan> GetTimeWhenEnoughResource(this IPage page, BuildingEnums building)
+    public static async Task<TimeSpan> GetTimeWhenEnoughResource(this IPage page, BuildingEnums building, ILogger logger)
     {
-        var panel = await page.GetPanel(building);
-        var node = panel.Locator("#contract div.errorMessage span.timer");
-        var timeValue = await node.GetAttributeAsync("value");
-        return TimeSpan.FromSeconds(int.Parse(timeValue ?? "0"));
+        var timeValue = await page.EvaluateAsync<string?>(@"building => {
+            const build = document.querySelector('#build');
+            if (!build) return null;
+            const panel = build.className.includes('gid0')
+                ? document.querySelector(`#contract_building${building} div.upgradeBuilding`)
+                : document.querySelector('div.upgradeBuilding');
+            return panel?.querySelector('#contract div.errorMessage span.timer')?.getAttribute('value') ?? null;
+        }", (int)building);
+
+        if (int.TryParse(timeValue, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds > 0)
+        {
+            return TimeSpan.FromSeconds(seconds);
+        }
+
+        var fallback = TimeSpan.FromMinutes(5);
+        logger.Warning("Resource timer for {Building} is missing or invalid ({TimerValue}); retrying in {Delay}.", building, timeValue, fallback);
+        return fallback;
     }
 
     public static async Task<ILocator> GetNormalButton(this IPage page, BuildingEnums building)

@@ -152,7 +152,7 @@ public sealed partial class UpgradeBuildingTask(
                 }
                 if (upgradeErrors.Any(x => x.Type == UpgradeErrorType.MissingResource))
                 {
-                    var time = await browser.CurrentPage.GetTimeWhenEnoughResource(plan.Type);
+                    var time = await browser.CurrentPage.GetTimeWhenEnoughResource(plan.Type, logger);
                     return ReSchedule.Error(DateTime.Now.Add(time));
                 }
 

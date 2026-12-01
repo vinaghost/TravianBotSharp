@@ -1,6 +1,7 @@
 # 18 - `GetTimeWhenEnoughResource` throws/misbehaves when the timer is missing
 
 **Severity:** Medium
+**Status:** ✅ DONE - the optional timer is read without waiting on absent locators. A valid positive number of seconds is used as-is; missing, zero, negative, malformed or out-of-range values produce a warning and a five-minute retry. Browser-backed regression tests cover both building-page layouts and timer failures.
 
 ## Location
 - `MainCore\Features\UpgradeBuilding\Parsers.cs` lines 74-80
