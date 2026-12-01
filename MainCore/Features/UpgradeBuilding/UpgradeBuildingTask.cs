@@ -91,7 +91,8 @@ public sealed partial class UpgradeBuildingTask(
                     (_, isFailed, errors) = CheckPrerequisite(task.VillageId, plan);
                     if (isFailed)
                     {
-                        var nextExecuteErrors = upgradeErrors.OfType<UpgradeErrorNextExecute>().ToList();
+                        // errors now holds the CheckPrerequisite result, not the ToBuildPage one
+                        var nextExecuteErrors = errors.OfType<UpgradeErrorNextExecute>().ToList();
                         if (nextExecuteErrors.Count > 0)
                         {
                             var nextExecuteError = nextExecuteErrors.OrderBy(x => x.NextExecute).First();

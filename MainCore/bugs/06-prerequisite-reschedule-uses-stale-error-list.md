@@ -1,6 +1,11 @@
 # 06 - Prerequisite-in-queue reschedule never happens (stale error list)
 
 **Severity:** High
+**Status:** ✅ DONE - `UpgradeBuildingTask` now filters `errors` (the `CheckPrerequisite` result) for
+`UpgradeErrorNextExecute` (line 95), so a prerequisite that is still in the construction queue
+reschedules the task for its completion time instead of pausing the account with `Stop.Error`.
+
+The description below is the original report (line numbers refer to the old code).
 
 ## Location
 `MainCore\Features\UpgradeBuilding\UpgradeBuildingTask.cs` lines 65-102 (stale list used at line 94)
