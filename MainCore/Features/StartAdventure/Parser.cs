@@ -7,10 +7,13 @@ public static class Parser
     public static async Task<TimeSpan> GetAdventureDuration(this IPage page)
     {
         var timer = page.Locator("#heroAdventure span.timerReact");
+        if (await timer.CountAsync() == 0)
+        {
+            throw new InvalidOperationException("Adventure duration timer was not found on the page.");
+        }
+
         var text = await timer.InnerTextAsync();
-        if (string.IsNullOrEmpty(text)) return TimeSpan.Zero;
-        var duration = TimeSpan.Parse(text, CultureInfo.InvariantCulture);
-        return duration;
+        return ParseDuration(text);
     }
 
     public static ILocator GetAdventureDurationSection(this IPage page)
@@ -38,7 +41,6 @@ public static class Parser
     public static async Task<List<AdventureInfo>> GetAdventureInfo(this IPage page)
     {
         var rowsLocator = page.Locator("#heroAdventure tbody tr");
-        await rowsLocator.First.WaitForAsync();
 
         var rawAdventures = await page.EvaluateAsync<RawAdventureDto[]>(@"() => {
                 const rows = document.querySelectorAll('#heroAdventure tbody tr');
@@ -49,7 +51,7 @@ public static class Parser
                     const diffClass = diffEl ? (diffEl.getAttribute('class') || '') : '';
                     const difficulty = diffClass ? diffClass.replace('difficulty_', '') : 'unknown';
 
-                    const durationText = durEl ? (durEl.innerText || durEl.textContent).trim() : '00:00:00';
+                    const durationText = durEl ? (durEl.innerText || durEl.textContent).trim() : '';
 
                     return {
                         Difficulty: difficulty,
@@ -63,13 +65,39 @@ public static class Parser
 
         foreach (var raw in rawAdventures)
         {
-            var duration = TimeSpan.Parse(raw.DurationText, CultureInfo.InvariantCulture);
+            var duration = ParseDuration(raw.DurationText);
             var buttonLocator = rowsLocator.Nth(raw.Index).Locator("td.button button");
 
             adventureInfoList.Add(new AdventureInfo(raw.Difficulty, duration, buttonLocator));
         }
 
         return adventureInfoList;
+    }
+
+    private static TimeSpan ParseDuration(string text)
+    {
+        var parts = text.Trim().Split(':');
+        if (parts.Length != 3
+            || !long.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var hours)
+            || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var minutes)
+            || !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
+            || minutes > 59
+            || seconds > 59)
+        {
+            throw new FormatException($"Invalid adventure duration '{text}'. Expected hours:minutes:seconds.");
+        }
+
+        try
+        {
+            var ticks = checked(hours * TimeSpan.TicksPerHour
+                + minutes * TimeSpan.TicksPerMinute
+                + seconds * TimeSpan.TicksPerSecond);
+            return TimeSpan.FromTicks(ticks);
+        }
+        catch (OverflowException ex)
+        {
+            throw new FormatException($"Adventure duration '{text}' exceeds the supported range.", ex);
+        }
     }
 
     public record struct HeroState(int Health, bool IsAtHome, bool IsAdventureReady);

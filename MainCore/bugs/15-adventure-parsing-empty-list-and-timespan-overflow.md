@@ -1,6 +1,7 @@
 # 15 - Adventure parsing: empty list is unreachable and durations over 23:59:59 fail
 
 **Severity:** Medium
+**Status:** ✅ DONE - adventure rows are read without waiting on the first row, so an empty table returns an empty list and the existing `Skip` path is reachable. Both timer paths now parse `hours:minutes:seconds` with checked tick arithmetic, supporting hours above 23 and reporting malformed/out-of-range values clearly. A missing timer element is detected before reading it; a missing duration cell no longer becomes a misleading zero-duration adventure.
 
 ## Location
 - `MainCore\Features\StartAdventure\Parser.cs` lines 7-14, 38-41, 66
