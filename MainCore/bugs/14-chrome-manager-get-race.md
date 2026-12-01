@@ -1,6 +1,7 @@
 # 14 - `ChromeManager.Get` check-then-add race returns an unregistered browser
 
 **Severity:** Low/Medium
+**Status:** ✅ DONE - the dictionary now stores `Lazy<IChromeBrowser>` entries and `Get` returns the winning entry's `.Value`. Concurrent calls may allocate temporary `Lazy` wrappers, but only the registered wrapper initializes a browser, so all callers use the same tracked instance. Shutdown unwraps and closes that registered browser.
 
 ## Location
 `MainCore\Services\ChromeManager.cs` lines 12-28

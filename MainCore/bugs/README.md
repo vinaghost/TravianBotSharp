@@ -1,7 +1,7 @@
 # MainCore - logical bug report (not fixed yet)
 
 Found by static review of the `MainCore` project. Each file describes one bug: location, what can go
-wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03, 04, 05, 06, 07, 08, 09, 11, 12 and 13 are fixed (✅ DONE); the rest are still open.
+wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03, 04, 05, 06, 07, 08, 09, 11, 12, 13 and 14 are fixed (✅ DONE); the rest are still open.
 
 | # | Severity | Status | Bug |
 |---|----------|--------|-----|
@@ -16,9 +16,9 @@ wrong, and why. Line numbers refer to the code at the time of the scan. Status w
 | 09 | Medium | ✅ DONE | [Village list update deletes villages on partial parse](09-village-list-update-deletes-villages-on-partial-parse.md) |
 | 10 | Medium | Open | [Village/Farm PK collision across accounts](10-village-and-farm-primary-key-collision-across-accounts.md) |
 | 11 | Low/Medium | ✅ DONE | [OpenBrowser ignores Navigate result](11-open-browser-ignores-navigate-result.md) |
-| 12 | Medium | Open | [Static proxy state race](12-open-browser-static-proxy-state-race.md) |
+| 12 | Medium | ✅ DONE | [Static proxy state race](12-open-browser-static-proxy-state-race.md) |
 | 13 | Medium | ✅ DONE | [Browser shutdown partial cleanup](13-chrome-browser-shutdown-partial-cleanup.md) |
-| 14 | Low/Medium | Open | [ChromeManager.Get race](14-chrome-manager-get-race.md) |
+| 14 | Low/Medium | ✅ DONE | [ChromeManager.Get race](14-chrome-manager-get-race.md) |
 | 15 | Medium | Open | [Adventure parsing empty list / TimeSpan overflow](15-adventure-parsing-empty-list-and-timespan-overflow.md) |
 | 16 | Medium | Open | [Train troop does not clamp amount](16-train-troop-does-not-clamp-amount-to-max.md) |
 | 17 | Medium | Open | [ParseInt sentinel -1 / malformed input](17-parseint-sentinel-minus-one-and-malformed-input.md) |

@@ -7,23 +7,24 @@ namespace MainCore.Services;
 [RegisterSingleton<ChromeManager>]
 public sealed class ChromeManager(IDbContextFactory<AppDbContext> contextFactory)
 {
-    private readonly ConcurrentDictionary<AccountId, IChromeBrowser> _dictionary = new();
+    private readonly ConcurrentDictionary<AccountId, Lazy<IChromeBrowser>> _dictionary = new();
 
     public IChromeBrowser Get(AccountId accountId)
     {
-        if (_dictionary.TryGetValue(accountId, out IChromeBrowser? browser))
-        {
-            return browser;
-        }
+        return _dictionary.GetOrAdd(
+            accountId,
+            id => new Lazy<IChromeBrowser>(() => CreateBrowser(id), LazyThreadSafetyMode.ExecutionAndPublication))
+            .Value;
+    }
 
-        browser = new ChromeBrowser(contextFactory);
+    private IChromeBrowser CreateBrowser(AccountId accountId)
+    {
+        var browser = new ChromeBrowser(contextFactory);
         browser.SetAccountId(accountId);
         var logger = Log
             .ForContext("Account", GetAccountData(accountId))
             .ForContext("AccountId", accountId);
         browser.Logger = logger;
-
-        _dictionary.TryAdd(accountId, browser);
         return browser;
     }
 
@@ -37,9 +38,9 @@ public sealed class ChromeManager(IDbContextFactory<AppDbContext> contextFactory
     {
         foreach (var id in _dictionary.Keys)
         {
-            if (_dictionary.Remove(id, out IChromeBrowser? browser))
+            if (_dictionary.Remove(id, out Lazy<IChromeBrowser>? browser))
             {
-                await browser.Shutdown();
+                await browser.Value.Shutdown();
             }
         }
     }
