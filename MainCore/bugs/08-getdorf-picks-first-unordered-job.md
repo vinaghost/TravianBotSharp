@@ -1,6 +1,7 @@
 # 08 - `GetDorf` chooses the page from an unordered first job, not from the job that will actually be built
 
 **Severity:** Medium
+**Status:** ✅ DONE - `UpgradeBuildingTask` now navigates to both dorf 1 and dorf 2 and refreshes building/queue data on each before asking `GetBuildPlanCommand` to choose a plan. This avoids relying on an unordered first job and ensures data is current even when Plus/Roman queue logic selects a different job. The unused `GetDorf` helper was removed.
 
 ## Location
 `MainCore\Features\UpgradeBuilding\UpgradeBuildingTask.cs` lines 328-348 (used at line 34)

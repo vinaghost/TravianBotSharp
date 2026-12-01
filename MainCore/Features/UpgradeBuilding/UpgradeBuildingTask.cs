@@ -1,6 +1,4 @@
-﻿using System.Text.Json;
-
-using MainCore.Features.Navigate;
+﻿using MainCore.Features.Navigate;
 using MainCore.Features.Update;
 
 namespace MainCore.Features.UpgradeBuilding;
@@ -31,9 +29,12 @@ public sealed partial class UpgradeBuildingTask(
         {
             if (cancellationToken.IsCancellationRequested) return Cancel.Error;
 
-            result = await toDorfCommand.HandleAsync(new(browser, GetDorf(task.VillageId)), cancellationToken);
+            result = await toDorfCommand.HandleAsync(new(browser, 1), cancellationToken);
             if (result.IsFailed) return result;
+            await updateBuildingCommand.HandleAsync(new(browser, task.VillageId), cancellationToken);
 
+            result = await toDorfCommand.HandleAsync(new(browser, 2), cancellationToken);
+            if (result.IsFailed) return result;
             await updateBuildingCommand.HandleAsync(new(browser, task.VillageId), cancellationToken);
 
             var state = new BuildState();
@@ -332,25 +333,4 @@ public sealed partial class UpgradeBuildingTask(
         }
     }
 
-    private int GetDorf(VillageId villageId)
-    {
-        using var context = contextFactory.CreateDbContext();
-        var jobs = context.Jobs
-            .AsNoTracking()
-            .Where(x => x.VillageId == villageId.Value)
-            .Where(x => GetBuildPlanCommand.BuildJobTypes.Contains(x.Type))
-            .ToList();
-
-        if (jobs.Count == 0) return 0;
-
-        var job = jobs[0];
-        if (job.Type == JobTypeEnums.ResourceBuild) return 1;
-        if (job.Type == JobTypeEnums.NormalBuild)
-        {
-            var plan = JsonSerializer.Deserialize<NormalBuildPlan>(job.Content);
-            if (plan.Type.IsResourceField()) return 1;
-            return 2;
-        }
-        return 0;
-    }
 }
