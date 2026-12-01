@@ -1,6 +1,7 @@
 # 21 - `Remove<T>()` / `Remove<T>(villageId)` do not notify the UI
 
 **Severity:** Low
+**Status:** ✅ DONE - both generic removal overloads enqueue `TasksModified` after successfully removing a task, outside the actor lock. Removing a nonexistent task does not emit a notification. Tests exercise account and village removals through `TaskManager` and the notification queue.
 
 ## Location
 `MainCore\Services\AccountSchedulerActor.cs` lines 41-55

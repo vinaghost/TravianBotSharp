@@ -173,6 +173,8 @@ namespace MainCore.Services
 
                 _tasks.Remove(task);
             }
+
+            rxQueue.Enqueue(new TasksModified(accountId));
         }
 
         public void Remove<T>(VillageId villageId) where T : VillageTask
@@ -184,6 +186,8 @@ namespace MainCore.Services
 
                 _tasks.Remove(task);
             }
+
+            rxQueue.Enqueue(new TasksModified(accountId));
         }
 
         public void Clear()
