@@ -96,17 +96,14 @@ public sealed class TimerManager
 
         if (task.ExecuteAt > DateTime.Now) return;
 
-        actor.IsExecuting = true;
-        var cts = new CancellationTokenSource();
-        actor.CancellationTokenSource = cts;
-
-        task.Stage = StageEnums.Executing;
-        _rxQueue.Enqueue(new TasksModified(accountId));
+        // null when a pause/stop was requested after the status check above
+        var cts = actor.BeginExecution(task);
+        if (cts is null) return;
 
         IChromeBrowser browser;
         Outcome<Result> poliResult;
 
-        // the state set above must be reset even when something throws before the pipeline runs
+        // the state set by BeginExecution must be reset even when something throws before the pipeline runs
         try
         {
             using var scope = _serviceScopeFactory.CreateScope();
@@ -135,13 +132,7 @@ public sealed class TimerManager
         }
         finally
         {
-            task.Stage = StageEnums.Waiting;
-            _rxQueue.Enqueue(new TasksModified(accountId));
-
-            actor.IsExecuting = false;
-
-            actor.CancellationTokenSource = null;
-            cts.Dispose();
+            actor.EndExecution(task, cts);
         }
 
         if (poliResult.Exception is not null)

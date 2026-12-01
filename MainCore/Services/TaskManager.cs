@@ -16,17 +16,13 @@ public sealed class TaskManager(RxQueue rxQueue)
     public async Task StopCurrentTask(AccountId accountId)
     {
         var actor = GetActor(accountId);
-        var cts = actor.CancellationTokenSource;
-        if (cts is not null) await cts.CancelAsync();
+        actor.RequestStop();
 
-        BaseTask? currentTask;
-        do
+        // Execute always resets the executing flag, even when the task throws, so this loop ends
+        while (actor.IsExecuting)
         {
-            currentTask = GetCurrentTask(accountId);
-            if (currentTask is null) break;
-            await Task.Delay(500);
+            await Task.Delay(100);
         }
-        while (currentTask.Stage != StageEnums.Waiting);
         SetStatus(accountId, StatusEnums.Paused);
     }
 

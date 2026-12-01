@@ -2,14 +2,98 @@ namespace MainCore.Services
 {
     public sealed class AccountSchedulerActor(AccountId accountId, RxQueue rxQueue)
     {
-        public bool IsExecuting { get; set; } = false;
-        public StatusEnums Status { get; set; } = StatusEnums.Offline;
-        public CancellationTokenSource? CancellationTokenSource { get; set; }
-
-        // Tasks are touched by the timer loop, the UI and rx handlers on different threads,
-        // so the list is private and every access goes through this lock.
+        // Tasks, status and the running execution are touched by the timer loop, the UI and rx handlers
+        // on different threads, so they are private and every access goes through this lock.
         private readonly Lock _lock = new();
         private readonly List<BaseTask> _tasks = [];
+        private StatusEnums _status = StatusEnums.Offline;
+        private bool _isExecuting = false;
+        private CancellationTokenSource? _cancellationTokenSource;
+
+        public bool IsExecuting
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return _isExecuting;
+                }
+            }
+        }
+
+        public StatusEnums Status
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return _status;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Marks the task as running if the account is still online and nothing else is running.
+        /// Returns null when execution must not start (for example a pause was requested meanwhile).
+        /// </summary>
+        public CancellationTokenSource? BeginExecution(BaseTask task)
+        {
+            CancellationTokenSource cts;
+            lock (_lock)
+            {
+                if (_status != StatusEnums.Online || _isExecuting) return null;
+
+                cts = new CancellationTokenSource();
+                _cancellationTokenSource = cts;
+                _isExecuting = true;
+                task.Stage = StageEnums.Executing;
+            }
+
+            rxQueue.Enqueue(new TasksModified(accountId));
+            return cts;
+        }
+
+        public void EndExecution(BaseTask task, CancellationTokenSource cts)
+        {
+            lock (_lock)
+            {
+                task.Stage = StageEnums.Waiting;
+                _isExecuting = false;
+                _cancellationTokenSource = null;
+            }
+
+            cts.Dispose();
+            rxQueue.Enqueue(new TasksModified(accountId));
+        }
+
+        /// <summary>
+        /// Stops new executions from starting (an online account becomes Pausing) and cancels the running one.
+        /// </summary>
+        public void RequestStop()
+        {
+            CancellationTokenSource? cts;
+            var pausing = false;
+            lock (_lock)
+            {
+                if (_status == StatusEnums.Online)
+                {
+                    _status = StatusEnums.Pausing;
+                    pausing = true;
+                }
+                cts = _cancellationTokenSource;
+            }
+
+            if (pausing) rxQueue.Enqueue(new StatusModified(accountId, StatusEnums.Pausing));
+
+            try
+            {
+                cts?.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // the execution finished at the same time, nothing left to cancel
+            }
+        }
 
         /// <summary>Returns a copy, so callers can enumerate it while other threads add or remove tasks.</summary>
         public List<BaseTask> GetTasks()
@@ -116,7 +200,11 @@ namespace MainCore.Services
 
         public void SetStatus(StatusEnums status)
         {
-            Status = status;
+            lock (_lock)
+            {
+                _status = status;
+            }
+
             rxQueue.Enqueue(new StatusModified(accountId, status));
         }
     }

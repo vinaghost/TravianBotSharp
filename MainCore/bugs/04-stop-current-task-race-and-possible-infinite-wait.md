@@ -1,6 +1,19 @@
 # 04 - `StopCurrentTask` races with `Execute` cleanup and can wait forever
 
 **Severity:** Medium
+**Status:** ✅ DONE - execution state is now owned by `AccountSchedulerActor` and changed under one lock:
+- `BeginExecution(task)` starts only if `Status == Online` and nothing is running, creating the cts and
+  setting `IsExecuting`/`Stage` atomically. `TimerManager.Execute` returns when it gets `null`, so a pause
+  requested after the status check can no longer be followed by a task start.
+- `EndExecution(task, cts)` resets `Stage`, `IsExecuting` and the cts, then disposes it (called from the
+  `finally` added in bug 02).
+- `RequestStop()` moves an Online account to `Pausing`, then cancels the running cts, tolerating an
+  `ObjectDisposedException`.
+- `StopCurrentTask` calls `RequestStop()` and waits on `IsExecuting` (not on a `Stage` looked up in the
+  task list, which exited early when the task was removed mid-run), then sets `Paused`.
+- No timeout was added on purpose: a timed-out stop could be overwritten later by a late `Paused` on top
+  of `Offline`. `IsExecuting` is always reset now, so the wait always ends. Pause latency caused by
+  non-cancellable waits is tracked in bug 29.
 
 ## Location
 - `MainCore\Services\TaskManager.cs` lines 16-31

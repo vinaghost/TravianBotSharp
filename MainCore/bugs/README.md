@@ -1,14 +1,14 @@
 # MainCore - logical bug report (not fixed yet)
 
 Found by static review of the `MainCore` project. Each file describes one bug: location, what can go
-wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03 and 06 are fixed (✅ DONE); the rest are still open.
+wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03, 04 and 06 are fixed (✅ DONE); the rest are still open.
 
 | # | Severity | Status | Bug |
 |---|----------|--------|-----|
 | 01 | High | ✅ DONE | [Logout detection drops the original task](01-logout-detection-drops-original-task.md) |
 | 02 | High | ✅ DONE | [Account loop dies / executing state stuck on exception](02-timer-loop-dies-and-executing-state-stuck-on-exception.md) |
 | 03 | High | ✅ DONE | [Task list not thread-safe](03-task-list-not-thread-safe.md) |
-| 04 | Medium | Open | [StopCurrentTask race / infinite wait](04-stop-current-task-race-and-possible-infinite-wait.md) |
+| 04 | Medium | ✅ DONE | [StopCurrentTask race / infinite wait](04-stop-current-task-race-and-possible-infinite-wait.md) |
 | 05 | Medium | Open | [Unhandled failed result leaves task in place](05-failed-result-without-handled-error-leaves-task-in-place.md) |
 | 06 | High | ✅ DONE | [Prerequisite reschedule uses stale error list](06-prerequisite-reschedule-uses-stale-error-list.md) |
 | 07 | Medium | Open | [Upgrade failures fall through as success](07-upgrade-failures-fall-through-as-success.md) |
