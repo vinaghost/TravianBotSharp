@@ -1,6 +1,7 @@
 # 19 - NPC granary percent divides by a possibly zero/negative capacity
 
 **Severity:** Medium
+**Status:** ✅ DONE - both live and stored NPC checks use a shared guarded percentage calculation. Missing storage, negative crop and non-positive granary capacity are logged and do not trigger NPC. Valid percentages retain values above 100 and are capped at `int.MaxValue` to avoid overflow. Regression tests cover invalid capacity, missing SQLite rows, thresholds and numeric extremes.
 
 ## Location
 - `MainCore\Features\NPC\CheckNPCCommand.cs` line 21
