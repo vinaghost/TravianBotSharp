@@ -52,6 +52,12 @@ public sealed class TaskManager(RxQueue rxQueue)
         actor.Remove(task);
     }
 
+    public void Remove(AccountId accountId, VillageId villageId)
+    {
+        var actor = GetActor(accountId);
+        actor.Remove(villageId);
+    }
+
     public void Remove<T>(AccountId accountId) where T : AccountTask
     {
         var actor = GetActor(accountId);

@@ -75,12 +75,18 @@ public sealed partial class UpdateAccountInfoCommand(
 
     private void UpdateVillageList(AccountId accountId, List<VillageDto> dtos)
     {
+        if (dtos.Count == 0) return;
+
         using var context = contextFactory.CreateDbContext();
 
         var dtoIds = dtos.Select(x => x.Id).ToList();
 
-        // The parser cannot guarantee this is a complete village list, so do not delete
-        // existing villages (and their dependent data) merely because they were not returned.
+        var villagesToDelete = context.Villages
+            .Where(x => x.AccountId == accountId.Value && !dtoIds.Contains(x.Id))
+            .ToList();
+
+        context.RemoveRange(villagesToDelete);
+
         var villagesToUpdate = context.Villages
             .Where(x => x.AccountId == accountId.Value && dtoIds.Contains(x.Id))
             .ToList();
@@ -139,6 +145,13 @@ public sealed partial class UpdateAccountInfoCommand(
                 {
                     taskManager.Add<UpdateBuildingTask.Task>(new(accountId, villageId));
                 }
+            }
+        }
+        if (villagesToDelete.Count > 0)
+        {
+            foreach (var villageToDelete in villagesToDelete)
+            {
+                taskManager.Remove(accountId, new VillageId(villageToDelete.Id));
             }
         }
     }

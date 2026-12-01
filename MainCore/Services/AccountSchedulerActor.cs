@@ -5,6 +5,7 @@ namespace MainCore.Services
         // Tasks, status and the running execution are touched by the timer loop, the UI and rx handlers
         // on different threads, so they are private and every access goes through this lock.
         private readonly Lock _lock = new();
+
         private readonly List<BaseTask> _tasks = [];
         private StatusEnums _status = StatusEnums.Offline;
         private bool _isExecuting = false;
@@ -161,6 +162,15 @@ namespace MainCore.Services
                 _tasks.Remove(task);
             }
 
+            rxQueue.Enqueue(new TasksModified(accountId));
+        }
+
+        public void Remove(VillageId villageId)
+        {
+            lock (_lock)
+            {
+                _tasks.RemoveAll(x => x is VillageTask vt && vt.VillageId == villageId);
+            }
             rxQueue.Enqueue(new TasksModified(accountId));
         }
 

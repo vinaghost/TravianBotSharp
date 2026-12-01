@@ -85,16 +85,15 @@ public static class Parsers
             {
                 digits.Append(character);
                 groupLength++;
+                continue;
             }
-            else if (character is ',' or '.' or '\'' or '’' || char.IsWhiteSpace(character))
+            
+            if (character is ',' or '.' or '\'' or '’' || char.IsWhiteSpace(character))
             {
                 if (groupLength == 0 || (hasSeparator ? groupLength != 3 : groupLength > 3)) return false;
                 hasSeparator = true;
                 groupLength = 0;
-            }
-            else
-            {
-                return false;
+                continue;
             }
         }
 
@@ -108,17 +107,5 @@ public static class Parsers
         if (!value.TryParseLong(out var number) || number < int.MinValue || number > int.MaxValue) return false;
         result = (int)number;
         return true;
-    }
-
-    public static int ParseInt(this string value)
-    {
-        if (value.TryParseInt(out var result)) return result;
-        throw new FormatException($"Invalid integer value '{value}'.");
-    }
-
-    public static long ParseLong(this string value)
-    {
-        if (value.TryParseLong(out var result)) return result;
-        throw new FormatException($"Invalid integer value '{value}'.");
     }
 }
