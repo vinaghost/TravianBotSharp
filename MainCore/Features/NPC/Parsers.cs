@@ -30,7 +30,8 @@ public static class Parsers
     {
         var sum = page.Locator("#sum");
         var sumText = await sum.InnerTextAsync();
-        return sumText.ParseLong();
+        if (sumText.TryParseLong(out var amount) && amount >= 0) return amount;
+        throw new FormatException($"Invalid NPC resource total: '{sumText}'.");
     }
 
     public static ILocator GetInputs(this IPage page)

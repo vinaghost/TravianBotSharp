@@ -1,6 +1,7 @@
 # 17 - `ParseInt`/`ParseLong` return -1 for "no value" and throw on malformed numbers
 
 **Severity:** Medium
+**Status:** ✅ DONE - shared `TryParseInt` and `TryParseLong` distinguish missing or malformed input from valid negative values, validate grouping and bounds, and support common thousands separators. Existing `ParseInt` and `ParseLong` report invalid input instead of returning a sentinel. Storage parsing rejects invalid fields before saving or using the snapshot, while permitting negative free crop; troop limits, upgrade costs and NPC totals also reject invalid values explicitly. Invalid storage input raises a descriptive error so the scheduler can report it instead of continuing with stale or fabricated data.
 
 ## Location
 - `MainCore\Shared\Parsers.cs` lines 57-81

@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text.Json;
 
 using MainCore.Features.NPC;
@@ -92,21 +91,21 @@ public sealed partial class UpdateStorageCommand(
         var text = jsonResult.GetRawText();
         var raw = JsonSerializer.Deserialize<RawStorageDto>(text);
 
-        static long ProcessValue(string? rawValue)
+        static long ProcessValue(string? rawValue, string field, bool allowNegative = false)
         {
-            string decoded = WebUtility.HtmlDecode(rawValue ?? "");
-            return decoded.ParseLong();
+            if (rawValue.TryParseLong(out var value) && (allowNegative || value >= 0)) return value;
+            throw new FormatException($"Invalid or missing {field} value in storage data: '{rawValue}'.");
         }
 
         return new StorageDto
         {
-            Wood = ProcessValue(raw.WoodText),
-            Clay = ProcessValue(raw.ClayText),
-            Iron = ProcessValue(raw.IronText),
-            Crop = ProcessValue(raw.CropText),
-            FreeCrop = ProcessValue(raw.FreeCropText),
-            Warehouse = ProcessValue(raw.WarehouseText),
-            Granary = ProcessValue(raw.GranaryText)
+            Wood = ProcessValue(raw.WoodText, nameof(StorageDto.Wood)),
+            Clay = ProcessValue(raw.ClayText, nameof(StorageDto.Clay)),
+            Iron = ProcessValue(raw.IronText, nameof(StorageDto.Iron)),
+            Crop = ProcessValue(raw.CropText, nameof(StorageDto.Crop)),
+            FreeCrop = ProcessValue(raw.FreeCropText, nameof(StorageDto.FreeCrop), allowNegative: true),
+            Warehouse = ProcessValue(raw.WarehouseText, nameof(StorageDto.Warehouse)),
+            Granary = ProcessValue(raw.GranaryText, nameof(StorageDto.Granary))
         };
     }
 }

@@ -1,4 +1,6 @@
-﻿using System.Net;
+﻿using System.Globalization;
+using System.Net;
+using System.Text;
 
 namespace MainCore.Shared;
 
@@ -54,29 +56,69 @@ public static class Parsers
         return serverTime;
     }
 
-    private static string Normalized(this string value)
+    public static bool TryParseLong(this string? value, out long result)
     {
-        var valueStrDecoded = WebUtility.HtmlDecode(value);
-        if (string.IsNullOrEmpty(valueStrDecoded)) return "";
+        result = default;
+        var text = WebUtility.HtmlDecode(value)?.Trim();
+        if (string.IsNullOrEmpty(text)) return false;
 
-        var valueStr = new string(valueStrDecoded.Where(c => char.IsDigit(c) || c == '-' || c == '−').ToArray());
-        valueStr = valueStr.Replace('−', '-');
+        if (text.StartsWith('(') && text.EndsWith(')'))
+        {
+            text = text[1..^1].Trim();
+        }
+        if (text.Length == 0) return false;
 
-        if (string.IsNullOrEmpty(valueStr)) return "";
-        return valueStr;
+        var digits = new StringBuilder(text.Length);
+        var index = 0;
+        if (text[0] is '-' or '−' or '+')
+        {
+            digits.Append(text[0] == '−' ? '-' : text[0]);
+            index++;
+        }
+
+        var groupLength = 0;
+        var hasSeparator = false;
+        for (; index < text.Length; index++)
+        {
+            var character = text[index];
+            if (character is >= '0' and <= '9')
+            {
+                digits.Append(character);
+                groupLength++;
+            }
+            else if (character is ',' or '.' or '\'' or '’' || char.IsWhiteSpace(character))
+            {
+                if (groupLength == 0 || (hasSeparator ? groupLength != 3 : groupLength > 3)) return false;
+                hasSeparator = true;
+                groupLength = 0;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        if (groupLength == 0 || (hasSeparator && groupLength != 3)) return false;
+        return long.TryParse(digits.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out result);
+    }
+
+    public static bool TryParseInt(this string? value, out int result)
+    {
+        result = default;
+        if (!value.TryParseLong(out var number) || number < int.MinValue || number > int.MaxValue) return false;
+        result = (int)number;
+        return true;
     }
 
     public static int ParseInt(this string value)
     {
-        var normValue = value.Normalized();
-        if (string.IsNullOrEmpty(normValue)) return -1;
-        return int.Parse(normValue);
+        if (value.TryParseInt(out var result)) return result;
+        throw new FormatException($"Invalid integer value '{value}'.");
     }
 
     public static long ParseLong(this string value)
     {
-        var normValue = value.Normalized();
-        if (string.IsNullOrEmpty(normValue)) return -1;
-        return long.Parse(normValue);
+        if (value.TryParseLong(out var result)) return result;
+        throw new FormatException($"Invalid integer value '{value}'.");
     }
 }
