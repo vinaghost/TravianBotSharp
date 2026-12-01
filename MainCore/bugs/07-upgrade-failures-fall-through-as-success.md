@@ -1,6 +1,10 @@
 # 07 - Unhandled `UpgradeError` types fall through and the bot continues as if the step succeeded
 
 **Severity:** Medium
+**Status:** ✅ DONE - both failed-command branches now return `Result.Fail(errors)` when the `UpgradeError`
+was not explicitly handled. `toBuildPageCommand` failures can no longer fall through to resource handling,
+and `handleResourceCommand` failures can no longer proceed to the upgrade command. The original errors
+are preserved for `TimerManager`'s fallback handling (bug 05).
 
 ## Location
 `MainCore\Features\UpgradeBuilding\UpgradeBuildingTask.cs`

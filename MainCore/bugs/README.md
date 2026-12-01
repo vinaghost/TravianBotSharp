@@ -1,7 +1,7 @@
 # MainCore - logical bug report (not fixed yet)
 
 Found by static review of the `MainCore` project. Each file describes one bug: location, what can go
-wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03, 04, 05 and 06 are fixed (✅ DONE); the rest are still open.
+wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03, 04, 05, 06 and 07 are fixed (✅ DONE); the rest are still open.
 
 | # | Severity | Status | Bug |
 |---|----------|--------|-----|
@@ -11,7 +11,7 @@ wrong, and why. Line numbers refer to the code at the time of the scan. Status w
 | 04 | Medium | ✅ DONE | [StopCurrentTask race / infinite wait](04-stop-current-task-race-and-possible-infinite-wait.md) |
 | 05 | Medium | ✅ DONE | [Unhandled failed result leaves task in place](05-failed-result-without-handled-error-leaves-task-in-place.md) |
 | 06 | High | ✅ DONE | [Prerequisite reschedule uses stale error list](06-prerequisite-reschedule-uses-stale-error-list.md) |
-| 07 | Medium | Open | [Upgrade failures fall through as success](07-upgrade-failures-fall-through-as-success.md) |
+| 07 | Medium | ✅ DONE | [Upgrade failures fall through as success](07-upgrade-failures-fall-through-as-success.md) |
 | 08 | Medium | Open | [GetDorf picks first unordered job](08-getdorf-picks-first-unordered-job.md) |
 | 09 | Medium | Open | [Village list update deletes villages on partial parse](09-village-list-update-deletes-villages-on-partial-parse.md) |
 | 10 | Medium | Open | [Village/Farm PK collision across accounts](10-village-and-farm-primary-key-collision-across-accounts.md) |

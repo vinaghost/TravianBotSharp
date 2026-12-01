@@ -126,6 +126,10 @@ public sealed partial class UpgradeBuildingTask(
                     result = await toBuildPageCommand.HandleAsync(new(browser, plan, true), cancellationToken);
                     if (result.IsFailed) return result;
                 }
+                else
+                {
+                    return Result.Fail(errors);
+                }
             }
             var canUseHeroResource = CanUseHeroResource(task.VillageId);
             (_, isFailed, errors) = await handleResourceCommand.HandleAsync(new(browser, plan, canUseHeroResource), cancellationToken);
@@ -150,6 +154,8 @@ public sealed partial class UpgradeBuildingTask(
                     var time = await browser.CurrentPage.GetTimeWhenEnoughResource(plan.Type);
                     return ReSchedule.Error(DateTime.Now.Add(time));
                 }
+
+                return Result.Fail(errors);
             }
 
             LogBuildingInfo(task.VillageId, plan);
