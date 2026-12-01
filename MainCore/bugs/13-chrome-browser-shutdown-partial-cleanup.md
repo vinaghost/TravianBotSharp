@@ -1,6 +1,7 @@
 # 13 - Browser shutdown stops cleaning up after the first failure and leaves a half-closed state
 
 **Severity:** Medium
+**Status:** ✅ DONE - shutdown now detaches all handles from the browser object first, then attempts page close, browser-context close and Playwright disposal independently. A failure at one step is logged and does not prevent later cleanup; subsequent callers also see the instance as uninitialized.
 
 ## Location
 `MainCore\Services\ChromeBrowser.cs` lines 120-144 (`Shutdown`)
