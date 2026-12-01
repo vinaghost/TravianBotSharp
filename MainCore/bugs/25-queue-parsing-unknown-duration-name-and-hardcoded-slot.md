@@ -1,6 +1,7 @@
 # 25 - Construction queue parsing: unknown timers/names break the queue state
 
 **Severity:** Medium
+**Status:** ✅ DONE - Invalid timers retain a future known completion or use a logged five-minute fallback. Unknown names remain in the queue and defer planning; duplicate slots are identified by location instead of DOM index. Parser and SQLite tests cover these cases.
 
 ## Location
 - `MainCore\Features\Update\Parsers.cs` lines ~238-239, 257-266 (queue duration and name mapping)
@@ -22,4 +23,5 @@
 
 ## Suggested direction (not applied)
 Use a sane fallback for unknown durations (e.g. keep the previous value or skip the item), tolerate
-unknown names (log and skip), and skip slot 22 by its `data-aid`/class.
+unknown names (log and skip), and skip slot 22 by its `data-aid`/class, because slot 22 is top of the wall which slot 21 is bottom of the wall,
+they share same building but have 2 slot, we can check data-aid for duplicate and take 1 only

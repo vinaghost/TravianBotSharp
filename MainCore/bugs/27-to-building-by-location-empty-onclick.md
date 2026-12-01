@@ -1,6 +1,7 @@
 # 27 - Navigating to a building by location throws on empty/ambiguous slots
 
 **Severity:** Low/Medium
+**Status:** ✅ DONE - Navigation validates a unique slot and its first SVG path, and logs and returns Retry for missing paths or blank scripts. Multiple paths in one slot remain supported.
 
 ## Location
 `MainCore\Features\Navigate\ToBuildingByLocationCommand.cs` lines 24-33

@@ -33,6 +33,11 @@ public sealed partial class GetBuildPlanCommand(
             }
 
             var queueBuildings = GetQueueBuildings(context, villageId);
+            if (queueBuildings.Any(x => x.Type == BuildingEnums.Unknown))
+            {
+                logger.Warning("Construction queue contains an unknown building; retrying after five minutes.");
+                return new UpgradeErrorNextExecute(UpgradeErrorType.ConstructionQueueFull, DateTime.Now.AddMinutes(5));
+            }
 
             JobDto job;
             if (queueBuildings.Count == 0)

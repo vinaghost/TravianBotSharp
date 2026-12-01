@@ -35,7 +35,7 @@ public sealed partial class UpdateBuildingCommand(
     private async ValueTask HandleAsync(Command command)
     {
         var (browser, accountId, villageId) = command;
-        var data = await browser.CurrentPage.GetBuildingData(browser.BuildingNames);
+        var data = await browser.CurrentPage.GetBuildingData(browser.BuildingNames, browser.Logger);
 
         UpdateTribe(villageId, data.Tribe);
         UpdateBuildingToDatabase(villageId, data.Buildings, data.Queue);
@@ -97,9 +97,7 @@ public sealed partial class UpdateBuildingCommand(
             .Where(x => x.VillageId == villageId.Value)
             .ToList();
 
-        var completeQueueBuildings = queueItem.Where(x => x.CompleteTime < now).ToList();
-        context.RemoveRange(completeQueueBuildings);
-        var notCompleteQueueBuildings = queueItem.Where(x => x.CompleteTime >= now).ToList();
+        var notCompleteQueueBuildings = queueItem;
 
         if (queueBuildingDtos.Length == 0)
         {
@@ -131,7 +129,9 @@ public sealed partial class UpdateBuildingCommand(
             }
 
             queueBuilding.Position = dto.Position;
-            queueBuilding.CompleteTime = dto.CompleteTime;
+            queueBuilding.CompleteTime = dto.CompleteTime != default
+                ? dto.CompleteTime
+                : queueBuilding.CompleteTime > now ? queueBuilding.CompleteTime : now.AddMinutes(5);
             matchedQueueBuildings.Add(queueBuilding);
         }
 

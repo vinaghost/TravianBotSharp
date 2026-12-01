@@ -52,8 +52,8 @@
 
         public static ILocator GetBuildingButton(this IPage page, int location)
         {
-            var node = page.Locator($".village2 div.buildingSlot.a{location} svg path");
-            return node.First;
+            var node = page.Locator($".village2 div.buildingSlot.a{location}");
+            return node;
         }
 
         public static async Task<int> GetBuildingLocation(this IPage page, BuildingEnums buildingType)

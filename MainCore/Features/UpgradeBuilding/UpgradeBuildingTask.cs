@@ -220,7 +220,7 @@ public sealed partial class UpgradeBuildingTask(
             if (buildingLevel < prereq.Level)
             {
                 var queueBuilding = queueBuildings
-                    .Where(x => x.Type == prereq.Type)
+                    .Where(x => x.Type == prereq.Type && x.Level >= prereq.Level)
                     .MinBy(x => x.CompleteTime);
 
                 if (queueBuilding is not null)
@@ -262,7 +262,7 @@ public sealed partial class UpgradeBuildingTask(
 
         if (highestLevelInQueue is not null && highestLevelInQueue.Level > highestExistingBuilding.Level)
         {
-            logger.Information("{Type} need one building at max level before build more, current one at #{Location} is in progress to {Level}, will complete at {CompleteTime}.", highestExistingBuilding.Type, highestExistingBuilding.Location, highestExistingBuilding.Level, highestLevelInQueue.CompleteTime);
+            logger.Information("{Type} need one building at max level before build more, current one at #{Location} is in progress to {Level}, will complete at {CompleteTime}.", highestExistingBuilding.Type, highestExistingBuilding.Location, highestLevelInQueue.Level, highestLevelInQueue.CompleteTime);
             errors.Add(new UpgradeErrorNextExecute(UpgradeErrorType.PrerequisiteInQueue, highestLevelInQueue.CompleteTime));
         }
         else

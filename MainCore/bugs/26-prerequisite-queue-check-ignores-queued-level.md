@@ -1,6 +1,7 @@
 # 26 - Prerequisite queue check ignores the queued level and logs the wrong value
 
 **Severity:** Low/Medium
+**Status:** ✅ DONE - Only queued levels meeting the prerequisite are considered, with the earliest qualifying completion selected; the multiple-building log reports the queued level. SQLite tests cover insufficient and qualifying levels.
 
 ## Location
 `MainCore\Features\UpgradeBuilding\UpgradeBuildingTask.cs`

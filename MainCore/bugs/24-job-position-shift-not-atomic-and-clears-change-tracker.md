@@ -1,6 +1,7 @@
 # 24 - `AddJob(toTop)` / job removal are non-atomic and clear the caller's change tracker
 
 **Severity:** Medium
+**Status:** ✅ DONE - SQLite transactions serialize add, delete, move, swap and import ordering changes. Unrelated tracked changes are retained; pending edits to affected jobs are rejected explicitly, and tracked positions are synchronized after bulk shifts. Tests cover ordering, rollback and tracked changes.
 
 ## Location
 `MainCore\Infrasturecture\Extensions\JobExtension.cs` lines 41-55 and 85-95

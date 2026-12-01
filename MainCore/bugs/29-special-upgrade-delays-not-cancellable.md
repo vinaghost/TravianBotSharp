@@ -1,6 +1,7 @@
 # 29 - Special upgrade waits are not cancellable (pause can take 35+ seconds)
 
 **Severity:** Low
+**Status:** ✅ DONE - The task cancellation token is passed through the special-upgrade and retry flows and all three fixed delays. Playwright operations still use their own timeouts.
 
 ## Location
 `MainCore\Features\UpgradeBuilding\HandleUpgradeCommand.cs` lines 46, 88, 100 (`Task.Delay(5_000)`,

@@ -9,14 +9,14 @@ public sealed partial class UpgradeCommand(ILogger logger)
         private string Description => $"{Plan}";
     }
 
-    private async ValueTask<Result> HandleAsync(Command command)
+    private async ValueTask<Result> HandleAsync(Command command, CancellationToken cancellationToken)
     {
         var (browser, plan, canUseSpecialUpgrade) = command;
 
         Result result;
         if (canUseSpecialUpgrade && !UnskippableBuildings.Contains(plan.Type))
         {
-            result = await SpecialUpgrade(browser, plan.Type);
+            result = await SpecialUpgrade(browser, plan.Type, cancellationToken);
             if (result.IsFailed) return result;
         }
         else
@@ -35,7 +35,7 @@ public sealed partial class UpgradeCommand(ILogger logger)
         BuildingEnums.CommandCenter,
     ];
 
-    private async Task<Result> SpecialUpgrade(IChromeBrowser browser, BuildingEnums building, bool repeat = false)
+    private async Task<Result> SpecialUpgrade(IChromeBrowser browser, BuildingEnums building, CancellationToken cancellationToken, bool repeat = false)
     {
         var button = await browser.CurrentPage.GetSpecialButton(building);
         var result = await browser.Click(button);
@@ -43,7 +43,7 @@ public sealed partial class UpgradeCommand(ILogger logger)
 
         var videoFeature = browser.CurrentPage.Locator("#videoFeature");
 
-        await Task.Delay(5_000);
+        await Task.Delay(5_000, cancellationToken);
         if (await videoFeature.CountAsync() == 0)
         {
             browser.Logger.Information("Video not shown. Refreshing the page.");
@@ -57,12 +57,12 @@ public sealed partial class UpgradeCommand(ILogger logger)
         result = await browser.Wait(videoFeature);
         if (result.IsFailed) return result;
 
-        result = await HandleAds(browser, building, repeat);
+        result = await HandleAds(browser, building, cancellationToken, repeat);
         if (result.IsFailed) return result;
         return Result.Ok();
     }
 
-    private async Task<Result> HandleAds(IChromeBrowser browser, BuildingEnums building, bool repeat = false)
+    private async Task<Result> HandleAds(IChromeBrowser browser, BuildingEnums building, CancellationToken cancellationToken, bool repeat = false)
     {
         if (repeat)
         {
@@ -85,7 +85,7 @@ public sealed partial class UpgradeCommand(ILogger logger)
             if (result.IsFailed) return result;
         }
 
-        await Task.Delay(10_000);
+        await Task.Delay(10_000, cancellationToken);
 
         var videoAreaChildrend = browser.CurrentPage.Locator("#videoArea > *");
         if (await videoAreaChildrend.CountAsync() == 0)
@@ -93,11 +93,11 @@ public sealed partial class UpgradeCommand(ILogger logger)
             browser.Logger.Information("Video not loaded. Refreshing the page.");
             result = await browser.Refresh();
             if (result.IsFailed) return result;
-            result = await SpecialUpgrade(browser, building, true);
+            result = await SpecialUpgrade(browser, building, cancellationToken, true);
             if (result.IsFailed) return result;
             return Result.Ok();
         }
-        await Task.Delay(20_000);
+        await Task.Delay(20_000, cancellationToken);
         result = await browser.Wait(browser.CurrentPage.GetDorf(building));
         if (result.IsFailed) return result;
         return Result.Ok();

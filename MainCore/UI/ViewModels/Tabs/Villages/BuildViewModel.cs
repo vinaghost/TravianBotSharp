@@ -442,13 +442,14 @@ namespace MainCore.UI.ViewModels.Tabs.Villages
             using var context = _contextFactory.CreateDbContext();
 
             var fixedJobs = context.FixJobs(VillageId, jobs, shuffle);
-            var count = context.Jobs
-                .Count(x => x.VillageId == VillageId.Value);
+            using var transaction = context.Database.BeginTransaction();
+            var maxPosition = context.Jobs.Where(x => x.VillageId == VillageId.Value)
+                .Select(x => (int?)x.Position).Max() ?? -1;
 
             var additionJobs = fixedJobs
                 .Select((job, index) => new Job()
                 {
-                    Position = count + index,
+                    Position = checked(maxPosition + 1 + index),
                     VillageId = VillageId.Value,
                     Type = job.Type,
                     Content = job.Content,
@@ -457,6 +458,7 @@ namespace MainCore.UI.ViewModels.Tabs.Villages
 
             context.AddRange(additionJobs);
             context.SaveChanges();
+            transaction.Commit();
         }
 
         [ReactiveCommand(RunInBackground = true)]

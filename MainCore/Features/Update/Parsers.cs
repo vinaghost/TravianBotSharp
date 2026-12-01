@@ -155,7 +155,7 @@ public static class Parsers
     public record struct BuildingNameDto(string Name, int Type);
     public record struct BuildingDataDto(BuildingDto[] Buildings, QueueBuildingDto[] Queue, int Dorf, int Tribe);
 
-    public static async Task<BuildingDataDto> GetBuildingData(this IPage page, IReadOnlyDictionary<string, int> buildingNames)
+    public static async Task<BuildingDataDto> GetBuildingData(this IPage page, IReadOnlyDictionary<string, int> buildingNames, ILogger logger)
     {
         await page.WaitForSelectorAsync("#questmasterButton");
         var data = await page.EvaluateAsync<BuildingDataDto>("() => {" + ReadViewDataScript + @"
@@ -200,12 +200,13 @@ public static class Parsers
                 });
             } else if (isDorf2) {
                 const elements = document.querySelectorAll('#villageContent .buildingSlot');
-                elements.forEach((building, i) => {
-                    if (i === 22) return;
-
+                const seenLocations = new Set();
+                elements.forEach(building => {
                     const link = building.querySelector('a');
-                    const rawLoc = parseInt(building.getAttribute('data-did') || building.getAttribute('data-aid'), 10);
+                    const rawLoc = parseInt(building.getAttribute('data-aid') || building.getAttribute('data-did'), 10);
                     const location = isNaN(rawLoc) ? -1 : rawLoc;
+                    if (location >= 0 && seenLocations.has(location)) return;
+                    if (location >= 0) seenLocations.add(location);
 
                     const rawType = parseInt(building.getAttribute('data-gid'), 10);
                     let typeId = isNaN(rawType) ? -1 : rawType;
@@ -236,7 +237,8 @@ public static class Parsers
                 const lvlMatch = lvlText.match(/\d+/);
                 const level = lvlMatch ? parseInt(lvlMatch[0], 10) : -1;
                 const durationText = timerEl?.getAttribute('value');
-                const durationSeconds = durationText && /^\d+$/.test(durationText) ? Number(durationText) : -1;
+                const parsedDuration = durationText && /^\d+$/.test(durationText) ? Number(durationText) : -1;
+                const durationSeconds = Number.isSafeInteger(parsedDuration) && parsedDuration <= 2147483647 ? parsedDuration : -1;
 
                 queueResult.push({
                     Name: (rawText || '').trim(),
@@ -257,13 +259,18 @@ public static class Parsers
         var now = DateTime.Now;
         foreach (var item in data.Queue)
         {
-            if (item.DurationSeconds >= 0 && item.DurationSeconds <= (DateTime.MaxValue - now).TotalSeconds)
+            if (item.DurationSeconds > 0 && item.DurationSeconds <= (DateTime.MaxValue - now).TotalSeconds)
                 item.CompleteTime = now.AddSeconds(item.DurationSeconds);
+            else
+                logger.Warning("Missing or invalid construction timer for {Name} at queue position {Position}.", item.Name, item.Position);
 
-            if (!buildingNames.TryGetValue(item.Name, out var type))
-                throw new InvalidOperationException($"Unknown building name in queue: {item.Name}");
-
-            item.Type = (BuildingEnums)type;
+            if (buildingNames.TryGetValue(item.Name, out var type))
+                item.Type = (BuildingEnums)type;
+            else
+            {
+                item.Type = BuildingEnums.Unknown;
+                logger.Warning("Unknown building name in construction queue: {Name}.", item.Name);
+            }
         }
 
         return data;

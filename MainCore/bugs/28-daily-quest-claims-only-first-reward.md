@@ -1,6 +1,7 @@
 # 28 - Daily quest claim clicks only the first reward and fails when none is present
 
 **Severity:** Low/Medium
+**Status:** ✅ DONE - The command handles zero rewards, claims the initially available rewards across refreshes, propagates refresh failures, and stops with Retry if the count does not decrease. Tests cover these paths.
 
 ## Location
 - `MainCore\Features\ClaimDailyQuest\ClaimRewardCommand.cs` lines 15-23

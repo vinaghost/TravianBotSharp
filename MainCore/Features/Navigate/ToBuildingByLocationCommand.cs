@@ -24,9 +24,27 @@ public static partial class ToBuildingByLocationCommand
         else
         {
             var building = browser.CurrentPage.GetBuildingButton(location);
+            var count = await building.CountAsync();
+            if (count != 1)
+            {
+                browser.Logger.Warning("Cannot navigate to building at location {Location}: found {Count} matching slots.", location, count);
+                return Retry.Error;
+            }
 
-            var javascript = await building.GetAttributeAsync("onclick");
+            var paths = building.Locator("svg path");
+            if (await paths.CountAsync() == 0)
+            {
+                browser.Logger.Warning("Cannot navigate to building at location {Location}: no SVG path found.", location);
+                return Retry.Error;
+            }
+
+            var javascript = await paths.First.GetAttributeAsync("onclick");
             var decodedJs = HttpUtility.HtmlDecode(javascript ?? "");
+            if (string.IsNullOrWhiteSpace(decodedJs))
+            {
+                browser.Logger.Warning("Cannot navigate to building at location {Location}: onclick is missing.", location);
+                return Retry.Error;
+            }
 
             result = await browser.ExecuteJsScript(decodedJs);
             if (result.IsFailed) return result;
