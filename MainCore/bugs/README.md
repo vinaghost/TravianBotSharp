@@ -1,7 +1,7 @@
 # MainCore - logical bug report (not fixed yet)
 
 Found by static review of the `MainCore` project. Each file describes one bug: location, what can go
-wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03, 04, 05, 06, 07, 08, 09, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 and 21 are fixed (✅ DONE); the rest are still open.
+wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03, 04, 05, 06, 07, 08, 09, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 and 22 are fixed (✅ DONE); the rest are still open.
 
 | # | Severity | Status | Bug |
 |---|----------|--------|-----|
@@ -26,7 +26,7 @@ wrong, and why. Line numbers refer to the code at the time of the scan. Status w
 | 19 | Medium | ✅ DONE | [NPC granary percent division by zero](19-npc-granary-percent-division-by-zero.md) |
 | 20 | Medium | ✅ DONE | [NPC overflow ignores crop vs granary](20-npc-overflow-check-ignores-crop-vs-granary.md) |
 | 21 | Low | ✅ DONE | [Remove by type does not notify UI](21-remove-by-type-does-not-notify-ui.md) |
-| 22 | Medium | Open | [ByName range exclusive max / missing row defaults](22-byname-range-exclusive-max-and-missing-row-defaults.md) |
+| 22 | Medium | ✅ DONE | [ByName range exclusive max / missing row defaults](22-byname-range-exclusive-max-and-missing-row-defaults.md) |
 | 23 | Medium | Open | [Default settings fill is global](23-default-settings-fill-is-global-not-per-owner.md) |
 | 24 | Medium | Open | [Job position shift not atomic / clears tracker](24-job-position-shift-not-atomic-and-clears-change-tracker.md) |
 | 25 | Medium | Open | [Queue parsing unknown duration/name/hardcoded slot](25-queue-parsing-unknown-duration-name-and-hardcoded-slot.md) |

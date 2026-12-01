@@ -1,6 +1,7 @@
 # 22 - Random delay settings: exclusive upper bound, swallowed misconfiguration, and tight loops
 
 **Severity:** Medium
+**Status:** ✅ DONE - account and village ranges now include both scaled endpoints, including `int.MaxValue`. Missing settings use their corresponding documented defaults and emit a warning. Reversed ranges, non-positive multipliers, and scaled values outside the `int` range are rejected explicitly; existing values are no longer silently swapped. Regression tests exercise both owners using SQLite.
 
 ## Location
 `MainCore\Infrasturecture\Extensions\GetSettingsExtension.cs`
