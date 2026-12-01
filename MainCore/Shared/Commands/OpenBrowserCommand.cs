@@ -35,7 +35,8 @@ public sealed partial class OpenBrowserCommand(
         };
 
         await browser.Setup(chromeSetting);
-        await browser.Navigate($"{server}");
+        var navigateResult = await browser.Navigate(server);
+        if (navigateResult.IsFailed) return navigateResult;
 
         UpdateLastUsed(access);
         return Result.Ok();

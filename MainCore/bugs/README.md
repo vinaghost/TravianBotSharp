@@ -1,7 +1,7 @@
 # MainCore - logical bug report (not fixed yet)
 
 Found by static review of the `MainCore` project. Each file describes one bug: location, what can go
-wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03, 04, 05, 06, 07, 08 and 09 are fixed (✅ DONE); the rest are still open.
+wrong, and why. Line numbers refer to the code at the time of the scan. Status was re-checked against main after the last merge: bugs 01, 02, 03, 04, 05, 06, 07, 08, 09 and 11 are fixed (✅ DONE); the rest are still open.
 
 | # | Severity | Status | Bug |
 |---|----------|--------|-----|
@@ -15,7 +15,7 @@ wrong, and why. Line numbers refer to the code at the time of the scan. Status w
 | 08 | Medium | ✅ DONE | [GetDorf picks first unordered job](08-getdorf-picks-first-unordered-job.md) |
 | 09 | Medium | ✅ DONE | [Village list update deletes villages on partial parse](09-village-list-update-deletes-villages-on-partial-parse.md) |
 | 10 | Medium | Open | [Village/Farm PK collision across accounts](10-village-and-farm-primary-key-collision-across-accounts.md) |
-| 11 | Low/Medium | Open | [OpenBrowser ignores Navigate result](11-open-browser-ignores-navigate-result.md) |
+| 11 | Low/Medium | ✅ DONE | [OpenBrowser ignores Navigate result](11-open-browser-ignores-navigate-result.md) |
 | 12 | Medium | Open | [Static proxy state race](12-open-browser-static-proxy-state-race.md) |
 | 13 | Medium | Open | [Browser shutdown partial cleanup](13-chrome-browser-shutdown-partial-cleanup.md) |
 | 14 | Low/Medium | Open | [ChromeManager.Get race](14-chrome-manager-get-race.md) |

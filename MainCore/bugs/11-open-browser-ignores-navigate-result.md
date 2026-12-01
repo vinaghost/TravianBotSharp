@@ -1,6 +1,7 @@
 # 11 - Result of the initial navigation is ignored when opening the browser
 
 **Severity:** Low/Medium
+**Status:** ✅ DONE - `OpenBrowserCommand` now checks the result from `browser.Navigate(server)` and returns the failure unchanged. `UpdateLastUsed` runs only after successful navigation, so navigation errors are no longer reported as a successful browser open.
 
 ## Location
 `MainCore\Shared\Commands\OpenBrowserCommand.cs` lines 37-41
