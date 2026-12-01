@@ -1,6 +1,7 @@
 # 09 - Village sync deletes every village missing from the parsed sidebar
 
 **Severity:** Medium
+**Status:** ✅ DONE - village sync no longer deletes database rows that are absent from the parsed list. The parser provides no completeness signal, so absence is not sufficient evidence that a village was removed. This prevents partial parses from cascading deletion of buildings, jobs, settings, storage and queues, and avoids leaving tasks pointing at deleted villages. Trade-off: genuinely removed villages are retained until a reliable full-list signal is available.
 
 ## Location
 `MainCore\Features\Update\UpdateAccountInfoCommand.cs` lines 41-45, 76-84

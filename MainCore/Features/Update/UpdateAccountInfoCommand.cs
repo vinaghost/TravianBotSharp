@@ -79,10 +79,8 @@ public sealed partial class UpdateAccountInfoCommand(
 
         var dtoIds = dtos.Select(x => x.Id).ToList();
 
-        context.Villages
-            .Where(x => x.AccountId == accountId.Value && !dtoIds.Contains(x.Id))
-            .ExecuteDelete();
-
+        // The parser cannot guarantee this is a complete village list, so do not delete
+        // existing villages (and their dependent data) merely because they were not returned.
         var villagesToUpdate = context.Villages
             .Where(x => x.AccountId == accountId.Value && dtoIds.Contains(x.Id))
             .ToList();
