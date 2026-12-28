@@ -119,27 +119,47 @@ public sealed class ChromeBrowser(IDbContextFactory<AppDbContext> contextFactory
 
     public async Task Shutdown()
     {
-        try
+        var mainPage = _mainPage;
+        var browser = _browser;
+        var playwright = _playwright;
+        _mainPage = null;
+        _browser = null;
+        _playwright = null;
+
+        if (mainPage is not null)
         {
-            if (_mainPage is not null)
+            try
             {
-                await _mainPage.CloseAsync();
-                _mainPage = null;
+                await mainPage.CloseAsync();
             }
-            if (_browser is not null)
+            catch (Exception ex)
             {
-                await _browser.CloseAsync();
-                _browser = null;
-            }
-            if (_playwright is not null)
-            {
-                _playwright.Dispose();
-                _playwright = null;
+                Logger.Error(ex, "Error closing browser page during shutdown: {Message}", ex.Message);
             }
         }
-        catch (Exception ex)
+
+        if (browser is not null)
         {
-            Logger.Error(ex, "Error during shutdown: {Message}", ex.Message);
+            try
+            {
+                await browser.CloseAsync();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Error closing browser context during shutdown: {Message}", ex.Message);
+            }
+        }
+
+        if (playwright is not null)
+        {
+            try
+            {
+                playwright.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex, "Error disposing Playwright during shutdown: {Message}", ex.Message);
+            }
         }
     }
 
