@@ -51,7 +51,10 @@ public sealed partial class HandleResourceCommand(
         for (var i = 0; i < count; i++)
         {
             var resource = resources.Nth(i);
-            resourceBuilding[i] = (await resource.InnerTextAsync()).ParseLong();
+            var text = await resource.InnerTextAsync();
+            if (!text.TryParseLong(out var amount) || amount < 0)
+                throw new FormatException($"Invalid required resource at index {i} for {building}: '{text}'.");
+            resourceBuilding[i] = amount;
         }
 
         return resourceBuilding;

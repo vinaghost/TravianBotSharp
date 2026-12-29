@@ -23,7 +23,7 @@ public sealed partial class UseHeroResourceCommand(ILogger logger)
         {
             result = await browser.Click(fillUpButton);
             if (result.IsFailed) return result;
-            
+
             result = await browser.Wait(browser.CurrentPage.GetResourceTransferDialog());
             if (result.IsFailed) return result;
         }
@@ -36,12 +36,6 @@ public sealed partial class UseHeroResourceCommand(ILogger logger)
         }
 
         result = await browser.Click(browser.CurrentPage.GetResourceConfirmButton());
-        if (result.IsFailed) return result;
-
-        result = await browser.WaitPageChanged("&reload=auto");
-        if (result.IsFailed) return result;
-
-        result = await browser.WaitPageChanged(@"^(?!.*reload=auto).*");
         if (result.IsFailed) return result;
 
         return Result.Ok();
