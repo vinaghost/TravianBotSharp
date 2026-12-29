@@ -475,7 +475,6 @@ namespace MainCore.UI.ViewModels.Tabs.Villages
                 .OrderBy(x => x.Position)
                 .Select(x => new JobDto()
                 {
-                    Id = JobId.Empty,
                     Position = x.Position,
                     Type = x.Type,
                     Content = x.Content,
