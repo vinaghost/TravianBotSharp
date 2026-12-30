@@ -29,14 +29,6 @@ public sealed partial class UpgradeBuildingTask(
         {
             if (cancellationToken.IsCancellationRequested) return Cancel.Error;
 
-            result = await toDorfCommand.HandleAsync(new(browser, 1), cancellationToken);
-            if (result.IsFailed) return result;
-            await updateBuildingCommand.HandleAsync(new(browser, task.VillageId), cancellationToken);
-
-            result = await toDorfCommand.HandleAsync(new(browser, 2), cancellationToken);
-            if (result.IsFailed) return result;
-            await updateBuildingCommand.HandleAsync(new(browser, task.VillageId), cancellationToken);
-
             var state = new BuildState();
             var (_, isFailed, errors) = await getBuildPlanCommand.HandleAsync(new(task.AccountId, task.VillageId, state), cancellationToken);
             if (isFailed)
@@ -332,5 +324,4 @@ public sealed partial class UpgradeBuildingTask(
             }
         }
     }
-
 }
