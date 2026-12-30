@@ -52,50 +52,24 @@ namespace MainCore.Infrasturecture
             {AccountSettingEnums.EnableAutoSetHeroPoint, 0 },
         }.ToImmutableDictionary();
 
-        private List<AccountSettingEnums> GetMissingAccountSettings()
-        {
-            var defaultSettings = AccountDefaultSettings.Keys
-                .AsEnumerable();
-            var dbSettings = AccountsSetting
-                .Select(x => x.Setting)
-                .Distinct()
-                .AsEnumerable();
-            return defaultSettings.Except(dbSettings).ToList();
-        }
-
         public void FillAccountSettings()
         {
-            var missingSettings = GetMissingAccountSettings();
-            if (missingSettings.Count == 0) return;
-
-            var missingSettingsDict = missingSettings
-                .Select(x => new
-                {
-                    Setting = x,
-                    Value = AccountDefaultSettings[x],
-                })
-                .ToDictionary(x => x.Setting, x => x.Value);
-
-            var ids = Accounts
-                .Select(x => x.Id)
-                .AsEnumerable();
-
-            var settings = new List<AccountSetting>();
+            var ids = Accounts.Select(x => x.Id).ToList();
+            var existing = AccountsSetting.AsNoTracking()
+                .Select(x => new { x.AccountId, x.Setting })
+                .AsEnumerable().Select(x => (x.AccountId, x.Setting)).ToHashSet();
+            foreach (var setting in AccountsSetting.Local)
+                existing.Add((setting.AccountId, setting.Setting));
 
             foreach (var id in ids)
             {
-                foreach (var (setting, value) in missingSettingsDict)
+                foreach (var (setting, value) in AccountDefaultSettings)
                 {
-                    settings.Add(new AccountSetting
-                    {
-                        AccountId = id,
-                        Setting = setting,
-                        Value = value,
-                    });
+                    if (existing.Add((id, setting)))
+                        AccountsSetting.Add(new AccountSetting { AccountId = id, Setting = setting, Value = value });
                 }
             }
 
-            AddRange(settings);
             SaveChanges();
         }
 
@@ -146,59 +120,39 @@ namespace MainCore.Infrasturecture
             {VillageSettingEnums.CompleteImmediatelyTime, 20 },
         }.ToImmutableDictionary();
 
-        private List<VillageSettingEnums> GetMissingVillageSettings()
-        {
-            var defaultSettings = VillageDefaultSettings.Keys
-                .AsEnumerable();
-            var dbSettings = VillagesSetting
-                .Select(x => x.Setting)
-                .Distinct()
-                .AsEnumerable();
-            return defaultSettings.Except(dbSettings).ToList();
-        }
-
         public void FillVillageSettings()
         {
-            var missingSettings = GetMissingVillageSettings();
-            if (missingSettings.Count == 0) return;
-
-            var missingSettingsDict = missingSettings
-                .Select(x => new
-                {
-                    Setting = x,
-                    Value = VillageDefaultSettings[x],
-                })
-                .ToDictionary(x => x.Setting, x => x.Value);
-
-            var ids = Villages
-                .Select(x => x.Id)
-                .AsEnumerable();
-
-            var settings = new List<VillageSetting>();
+            var ids = Villages.Select(x => x.Id).ToList();
+            var existing = VillagesSetting.AsNoTracking()
+                .Select(x => new { x.VillageId, x.Setting })
+                .AsEnumerable().Select(x => (x.VillageId, x.Setting)).ToHashSet();
+            foreach (var setting in VillagesSetting.Local)
+                existing.Add((setting.VillageId, setting.Setting));
 
             foreach (var id in ids)
             {
-                foreach (var (setting, value) in missingSettingsDict)
+                foreach (var (setting, value) in VillageDefaultSettings)
                 {
-                    settings.Add(new VillageSetting
-                    {
-                        VillageId = id,
-                        Setting = setting,
-                        Value = value,
-                    });
+                    if (existing.Add((id, setting)))
+                        VillagesSetting.Add(new VillageSetting { VillageId = id, Setting = setting, Value = value });
                 }
             }
 
-            AddRange(settings);
             SaveChanges();
         }
 
         public void FillVillageSettings(AccountId accountId, VillageId villageId)
         {
             var settings = new List<VillageSetting>();
+            var existing = VillagesSetting.AsNoTracking()
+                .Where(x => x.VillageId == villageId.Value)
+                .Select(x => x.Setting).ToHashSet();
+            foreach (var setting in VillagesSetting.Local.Where(x => x.VillageId == villageId.Value))
+                existing.Add(setting.Setting);
 
             foreach (var (setting, value) in VillageDefaultSettings)
             {
+                if (!existing.Add(setting)) continue;
                 if (setting == VillageSettingEnums.Tribe)
                 {
                     var tribe = AccountsSetting
