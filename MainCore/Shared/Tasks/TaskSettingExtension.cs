@@ -35,14 +35,29 @@ public static class TaskSettingExtension
             .FirstOrDefault();
         if (gold < 3) return false;
 
-        var granaryPercent = (int)context.Storages
-           .Where(x => x.VillageId == villageId.Value)
-           .Select(x => x.Crop * 100f / x.Granary)
-           .FirstOrDefault();
+        var storage = context.Storages
+            .Where(x => x.VillageId == villageId.Value)
+            .Select(x => new { x.Crop, x.Granary })
+            .FirstOrDefault();
+
+        if (storage is null || !TryGetGranaryPercent(storage.Crop, storage.Granary, out var granaryPercent))
+        {
+            Serilog.Log.Warning("Cannot check NPC eligibility for village {VillageId}: storage is missing or has invalid crop or granary capacity.", villageId);
+            return false;
+        }
 
         var autoNPCGranaryPercent = context.ByName(villageId, VillageSettingEnums.AutoNPCGranaryPercent);
         if (granaryPercent < autoNPCGranaryPercent) return false;
 
+        return true;
+    }
+
+    public static bool TryGetGranaryPercent(long crop, long granary, out int percent)
+    {
+        percent = 0;
+        if (crop < 0 || granary <= 0) return false;
+
+        percent = (int)Math.Min((decimal)crop * 100 / granary, int.MaxValue);
         return true;
     }
 

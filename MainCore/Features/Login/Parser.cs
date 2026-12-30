@@ -40,15 +40,27 @@
             return acceptButton;
         }
 
-        public static ILocator GetConstructionPlansContinueButton(this IPage page)
+        public static ILocator GetConstructionPlansButton(this IPage page)
         {
             var continueButton = page.Locator("#constructionPlansSpawnedAnnouncement #constructionPlansButton");
+            return continueButton;
+        }
+
+        public static ILocator GetWinterAnnouncementButton(this IPage page)
+        {
+            var continueButton = page.Locator("#winterAnnouncement #winterAnnouncementButton");
             return continueButton;
         }
 
         public static ILocator GetContextualHelp(this IPage page)
         {
             var node = page.Locator("#contextualHelp");
+            return node;
+        }
+
+        public static ILocator GetSnowAnimation(this IPage page)
+        {
+            var node = page.Locator("#snowAnimation");
             return node;
         }
 
@@ -61,6 +73,24 @@
         public static ILocator GetHideContextualHelpOption(this IPage page)
         {
             var node = page.Locator("#hideContextualHelp");
+            return node;
+        }
+
+        public static ILocator GetNightModeOption(this IPage page)
+        {
+            var node = page.Locator("#option_night_mode");
+            return node;
+        }
+
+        public static ILocator GetSeasonModeOption(this IPage page)
+        {
+            var node = page.Locator("#option_seasonal_mode");
+            return node;
+        }
+
+        public static ILocator GetSnowModeOption(this IPage page)
+        {
+            var node = page.Locator("#option_seasonal_snow_enabled");
             return node;
         }
 

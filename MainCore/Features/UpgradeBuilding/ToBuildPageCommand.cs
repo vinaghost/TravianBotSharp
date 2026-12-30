@@ -85,5 +85,5 @@ public sealed partial class ToBuildPageCommand(
         return Result.Ok();
     }
 
-    private static bool IsEmptySite(string url) => !url.Contains("gid");
+    private static bool IsEmptySite(string url) => !url.Contains("inslot") || !url.Contains("gid");
 }

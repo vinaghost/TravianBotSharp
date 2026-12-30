@@ -16,7 +16,8 @@ public sealed partial class DisableContextualHelpCommand(ToDorfCommand.Handler t
         Result result;
 
         var contextualHelp = browser.CurrentPage.GetContextualHelp();
-        if (await contextualHelp.CountAsync() == 0)
+        var snowAnimation = browser.CurrentPage.GetSnowAnimation();
+        if (await contextualHelp.CountAsync() == 0 && await snowAnimation.CountAsync() == 0)
         {
             return Result.Ok();
         }
@@ -24,8 +25,26 @@ public sealed partial class DisableContextualHelpCommand(ToDorfCommand.Handler t
         result = await browser.Click(browser.CurrentPage.GetOptionButton());
         if (result.IsFailed) return result;
 
-        result = await browser.Click(browser.CurrentPage.GetHideContextualHelpOption());
-        if (result.IsFailed) return result;
+        var hideContextualHelpOption = browser.CurrentPage.GetHideContextualHelpOption();
+        if (!await hideContextualHelpOption.IsCheckedAsync())
+        {
+            result = await browser.Click(hideContextualHelpOption);
+            if (result.IsFailed) return result;
+        }
+
+        var optionNightMode = browser.CurrentPage.GetNightModeOption();
+        if (await optionNightMode.IsCheckedAsync())
+        {
+            result = await browser.Click(optionNightMode);
+            if (result.IsFailed) return result;
+        }
+
+        var optionSeasonMode = browser.CurrentPage.GetSeasonModeOption();
+        if (await optionSeasonMode.IsCheckedAsync())
+        {
+            result = await browser.Click(optionSeasonMode);
+            if (result.IsFailed) return result;
+        }
 
         result = await browser.Click(browser.CurrentPage.GetSubmitButton());
         if (result.IsFailed) return result;

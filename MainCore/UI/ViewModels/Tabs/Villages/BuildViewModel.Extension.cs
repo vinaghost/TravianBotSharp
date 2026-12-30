@@ -4,10 +4,12 @@
     {
         public static int SwapJob(this AppDbContext context, JobId jobId, MoveEnums move)
         {
+            using var transaction = context.Database.BeginTransaction();
             var job = context.Jobs
                 .FirstOrDefault(x => x.Id == jobId.Value);
 
             if (job is null) return -1;
+            JobExtension.EnsureNoPendingJobEdits(context, job.VillageId);
 
             var currentPosition = job.Position;
             Job? targetJob;
@@ -40,16 +42,19 @@
             context.Update(job);
             context.Update(targetJob);
             context.SaveChanges();
+            transaction.Commit();
 
             return job.Position;
         }
 
         public static int MoveJob(this AppDbContext context, JobId jobId, MoveEnums move)
         {
+            using var transaction = context.Database.BeginTransaction();
             var job = context.Jobs
                     .FirstOrDefault(x => x.Id == jobId.Value);
 
             if (job is null) return -1;
+            JobExtension.EnsureNoPendingJobEdits(context, job.VillageId);
 
             var currentPosition = job.Position;
 
@@ -83,6 +88,8 @@
 
             context.Update(job);
             context.SaveChanges();
+            transaction.Commit();
+            JobExtension.RefreshTrackedPositions(context, job.VillageId);
 
             return job.Position;
         }

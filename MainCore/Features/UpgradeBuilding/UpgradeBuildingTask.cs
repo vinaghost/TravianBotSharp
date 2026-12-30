@@ -31,11 +31,6 @@ public sealed partial class UpgradeBuildingTask(
         {
             if (cancellationToken.IsCancellationRequested) return Cancel.Error;
 
-            result = await toDorfCommand.HandleAsync(new(browser, GetDorf(task.VillageId)), cancellationToken);
-            if (result.IsFailed) return result;
-
-            await updateBuildingCommand.HandleAsync(new(browser, task.VillageId), cancellationToken);
-
             var state = new BuildState();
             var (_, isFailed, errors) = await getBuildPlanCommand.HandleAsync(new(task.AccountId, task.VillageId, state), cancellationToken);
             if (isFailed)
@@ -91,7 +86,8 @@ public sealed partial class UpgradeBuildingTask(
                     (_, isFailed, errors) = CheckPrerequisite(task.VillageId, plan);
                     if (isFailed)
                     {
-                        var nextExecuteErrors = upgradeErrors.OfType<UpgradeErrorNextExecute>().ToList();
+                        // errors now holds the CheckPrerequisite result, not the ToBuildPage one
+                        var nextExecuteErrors = errors.OfType<UpgradeErrorNextExecute>().ToList();
                         if (nextExecuteErrors.Count > 0)
                         {
                             var nextExecuteError = nextExecuteErrors.OrderBy(x => x.NextExecute).First();
@@ -125,6 +121,10 @@ public sealed partial class UpgradeBuildingTask(
                     result = await toBuildPageCommand.HandleAsync(new(browser, plan, true), cancellationToken);
                     if (result.IsFailed) return result;
                 }
+                else
+                {
+                    return Result.Fail(errors);
+                }
             }
             var canUseHeroResource = CanUseHeroResource(task.VillageId);
             (_, isFailed, errors) = await handleResourceCommand.HandleAsync(new(browser, plan, canUseHeroResource), cancellationToken);
@@ -136,6 +136,13 @@ public sealed partial class UpgradeBuildingTask(
 
                 if (upgradeErrors.Any(x => x.Type == UpgradeErrorType.LackOfFreeCrop))
                 {
+                    var waitUntil = GetFreeCropWaitTime(task.VillageId);
+                    if (waitUntil is not null)
+                    {
+                        logger.Information("Wait for construction queue before getting more free crop, will continue at {CompleteTime}.", waitUntil);
+                        return ReSchedule.Error(waitUntil.Value);
+                    }
+
                     AddCropland(task.AccountId, task.VillageId);
                     continue;
                 }
@@ -146,9 +153,11 @@ public sealed partial class UpgradeBuildingTask(
                 }
                 if (upgradeErrors.Any(x => x.Type == UpgradeErrorType.MissingResource))
                 {
-                    var time = await browser.CurrentPage.GetTimeWhenEnoughResource(plan.Type);
+                    var time = await browser.CurrentPage.GetTimeWhenEnoughResource(plan.Type, logger);
                     return ReSchedule.Error(DateTime.Now.Add(time));
                 }
+
+                return Result.Fail(errors);
             }
 
             LogBuildingInfo(task.VillageId, plan);
@@ -212,7 +221,7 @@ public sealed partial class UpgradeBuildingTask(
             if (buildingLevel < prereq.Level)
             {
                 var queueBuilding = queueBuildings
-                    .Where(x => x.Type == prereq.Type)
+                    .Where(x => x.Type == prereq.Type && x.Level >= prereq.Level)
                     .MinBy(x => x.CompleteTime);
 
                 if (queueBuilding is not null)
@@ -254,7 +263,7 @@ public sealed partial class UpgradeBuildingTask(
 
         if (highestLevelInQueue is not null && highestLevelInQueue.Level > highestExistingBuilding.Level)
         {
-            logger.Information("{Type} need one building at max level before build more, current one at #{Location} is in progress to {Level}, will complete at {CompleteTime}.", highestExistingBuilding.Type, highestExistingBuilding.Location, highestExistingBuilding.Level, highestLevelInQueue.CompleteTime);
+            logger.Information("{Type} need one building at max level before build more, current one at #{Location} is in progress to {Level}, will complete at {CompleteTime}.", highestExistingBuilding.Type, highestExistingBuilding.Location, highestLevelInQueue.Level, highestLevelInQueue.CompleteTime);
             errors.Add(new UpgradeErrorNextExecute(UpgradeErrorType.PrerequisiteInQueue, highestLevelInQueue.CompleteTime));
         }
         else
@@ -277,6 +286,32 @@ public sealed partial class UpgradeBuildingTask(
         using var context = contextFactory.CreateDbContext();
         var useSpecialUpgrade = context.BooleanByName(villageId, VillageSettingEnums.UseSpecialUpgrade);
         return useSpecialUpgrade;
+    }
+
+    private DateTime? GetFreeCropWaitTime(VillageId villageId)
+    {
+        using var context = contextFactory.CreateDbContext();
+        var queueBuildings = context.QueueBuildings
+            .AsNoTracking()
+            .Where(x => x.VillageId == villageId.Value)
+            .OrderBy(x => x.CompleteTime)
+            .ToList();
+
+        var queueCropland = queueBuildings.FirstOrDefault(x => x.Type == BuildingEnums.Cropland);
+        if (queueCropland is not null) return queueCropland.CompleteTime;
+
+        var topJob = context.Jobs
+            .AsNoTracking()
+            .Where(x => x.VillageId == villageId.Value)
+            .Where(x => GetBuildPlanCommand.BuildJobTypes.Contains(x.Type))
+            .OrderBy(x => x.Position)
+            .FirstOrDefault();
+
+        if (topJob?.Type != JobTypeEnums.NormalBuild) return null;
+        if (JsonSerializer.Deserialize<NormalBuildPlan>(topJob.Content)!.Type != BuildingEnums.Cropland) return null;
+
+        // cropland is already next in line, but another plan was picked because the queue has no room for it
+        return queueBuildings.FirstOrDefault()?.CompleteTime;
     }
 
     private void AddCropland(AccountId accountId, VillageId villageId)
@@ -323,27 +358,5 @@ public sealed partial class UpgradeBuildingTask(
                 logger.Information("{Type} at location {Location} is at level {Level}", building.Type, building.Location, building.Level);
             }
         }
-    }
-
-    private int GetDorf(VillageId villageId)
-    {
-        using var context = contextFactory.CreateDbContext();
-        var jobs = context.Jobs
-            .AsNoTracking()
-            .Where(x => x.VillageId == villageId.Value)
-            .Where(x => GetBuildPlanCommand.BuildJobTypes.Contains(x.Type))
-            .ToList();
-
-        if (jobs.Count == 0) return 0;
-
-        var job = jobs[0];
-        if (job.Type == JobTypeEnums.ResourceBuild) return 1;
-        if (job.Type == JobTypeEnums.NormalBuild)
-        {
-            var plan = JsonSerializer.Deserialize<NormalBuildPlan>(job.Content);
-            if (plan.Type.IsResourceField()) return 1;
-            return 2;
-        }
-        return 0;
     }
 }
