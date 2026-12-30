@@ -18,7 +18,11 @@ public sealed partial class CheckNPCCommand(
 
         var storage = await UpdateStorageCommand.GetData(browser.CurrentPage);
 
-        var granaryPercent = (int)(storage.Crop * 100f / storage.Granary);
+        if (!TaskSettingExtension.TryGetGranaryPercent(storage.Crop, storage.Granary, out var granaryPercent))
+        {
+            logger.Warning("Cannot check NPC eligibility for village {VillageId}: invalid crop {Crop} or granary capacity {Granary}.", command.VillageId, storage.Crop, storage.Granary);
+            return false;
+        }
 
         using var context = contextFactory.CreateDbContext();
         var autoNPCGranaryPercent = context.ByName(command.VillageId, VillageSettingEnums.AutoNPCGranaryPercent);
