@@ -40,9 +40,15 @@
             return acceptButton;
         }
 
-        public static ILocator GetConstructionPlansContinueButton(this IPage page)
+        public static ILocator GetConstructionPlansButton(this IPage page)
         {
             var continueButton = page.Locator("#constructionPlansSpawnedAnnouncement #constructionPlansButton");
+            return continueButton;
+        }
+
+        public static ILocator GetWinterAnnouncementButton(this IPage page)
+        {
+            var continueButton = page.Locator("#winterAnnouncement #winterAnnouncementButton");
             return continueButton;
         }
 

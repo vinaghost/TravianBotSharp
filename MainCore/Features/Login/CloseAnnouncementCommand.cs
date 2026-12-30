@@ -13,14 +13,19 @@ public static partial class CloseAnnouncementCommand
         var browser = command.Browser;
         Result result;
 
-        var continueButton = browser.CurrentPage.GetConstructionPlansContinueButton();
-        if (await continueButton.CountAsync() == 0)
+        var constructionPlansButton = browser.CurrentPage.GetConstructionPlansButton();
+        if (await constructionPlansButton.CountAsync() > 0)
         {
-            return Result.Ok();
+            result = await browser.Click(constructionPlansButton);
+            if (result.IsFailed) return result;
         }
 
-        result = await browser.Click(continueButton);
-        if (result.IsFailed) return result;
+        var winterAnnouncementButton = browser.CurrentPage.GetWinterAnnouncementButton();
+        if (await winterAnnouncementButton.CountAsync() > 0)
+        {
+            result = await browser.Click(winterAnnouncementButton);
+            if (result.IsFailed) return result;
+        }
 
         return Result.Ok();
     }
