@@ -1,4 +1,6 @@
-﻿using MainCore.Features.Navigate;
+﻿using System.Text.Json;
+
+using MainCore.Features.Navigate;
 using MainCore.Features.Update;
 
 namespace MainCore.Features.UpgradeBuilding;
@@ -134,6 +136,13 @@ public sealed partial class UpgradeBuildingTask(
 
                 if (upgradeErrors.Any(x => x.Type == UpgradeErrorType.LackOfFreeCrop))
                 {
+                    var waitUntil = GetFreeCropWaitTime(task.VillageId);
+                    if (waitUntil is not null)
+                    {
+                        logger.Information("Wait for construction queue before getting more free crop, will continue at {CompleteTime}.", waitUntil);
+                        return ReSchedule.Error(waitUntil.Value);
+                    }
+
                     AddCropland(task.AccountId, task.VillageId);
                     continue;
                 }
@@ -277,6 +286,32 @@ public sealed partial class UpgradeBuildingTask(
         using var context = contextFactory.CreateDbContext();
         var useSpecialUpgrade = context.BooleanByName(villageId, VillageSettingEnums.UseSpecialUpgrade);
         return useSpecialUpgrade;
+    }
+
+    private DateTime? GetFreeCropWaitTime(VillageId villageId)
+    {
+        using var context = contextFactory.CreateDbContext();
+        var queueBuildings = context.QueueBuildings
+            .AsNoTracking()
+            .Where(x => x.VillageId == villageId.Value)
+            .OrderBy(x => x.CompleteTime)
+            .ToList();
+
+        var queueCropland = queueBuildings.FirstOrDefault(x => x.Type == BuildingEnums.Cropland);
+        if (queueCropland is not null) return queueCropland.CompleteTime;
+
+        var topJob = context.Jobs
+            .AsNoTracking()
+            .Where(x => x.VillageId == villageId.Value)
+            .Where(x => GetBuildPlanCommand.BuildJobTypes.Contains(x.Type))
+            .OrderBy(x => x.Position)
+            .FirstOrDefault();
+
+        if (topJob?.Type != JobTypeEnums.NormalBuild) return null;
+        if (JsonSerializer.Deserialize<NormalBuildPlan>(topJob.Content)!.Type != BuildingEnums.Cropland) return null;
+
+        // cropland is already next in line, but another plan was picked because the queue has no room for it
+        return queueBuildings.FirstOrDefault()?.CompleteTime;
     }
 
     private void AddCropland(AccountId accountId, VillageId villageId)
