@@ -132,9 +132,9 @@ public sealed class ChromeBrowser(IDbContextFactory<AppDbContext> contextFactory
             {
                 await mainPage.CloseAsync();
             }
-            catch (Exception ex)
+            catch
             {
-                Logger.Error(ex, "Error closing browser page during shutdown: {Message}", ex.Message);
+                // nothing we can do
             }
         }
 
@@ -144,9 +144,9 @@ public sealed class ChromeBrowser(IDbContextFactory<AppDbContext> contextFactory
             {
                 await browser.CloseAsync();
             }
-            catch (Exception ex)
+            catch
             {
-                Logger.Error(ex, "Error closing browser context during shutdown: {Message}", ex.Message);
+                // nothing we can do
             }
         }
 
@@ -156,9 +156,9 @@ public sealed class ChromeBrowser(IDbContextFactory<AppDbContext> contextFactory
             {
                 playwright.Dispose();
             }
-            catch (Exception ex)
+            catch
             {
-                Logger.Error(ex, "Error disposing Playwright during shutdown: {Message}", ex.Message);
+                // nothing we can do
             }
         }
     }
