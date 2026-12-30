@@ -121,8 +121,15 @@ namespace MainCore.Services
                         var firstTask = _tasks.OrderBy(x => x.ExecuteAt).FirstOrDefault();
                         if (firstTask is not null)
                         {
-                            task.ExecuteAt = firstTask.ExecuteAt.AddHours(-1);
-
+                            var now = DateTime.Now;
+                            if (firstTask.ExecuteAt < now)
+                            {
+                                task.ExecuteAt = firstTask.ExecuteAt.AddHours(-1);
+                            }
+                            else
+                            {
+                                task.ExecuteAt = now;
+                            }
                             if (existingTask.ExecuteAt > task.ExecuteAt)
                             {
                                 _tasks.Remove(existingTask);
@@ -140,7 +147,15 @@ namespace MainCore.Services
                     var firstTask = _tasks.OrderBy(x => x.ExecuteAt).FirstOrDefault();
                     if (firstTask is not null)
                     {
-                        task.ExecuteAt = firstTask.ExecuteAt.AddHours(-1);
+                        var now = DateTime.Now;
+                        if (firstTask.ExecuteAt < now)
+                        {
+                            task.ExecuteAt = firstTask.ExecuteAt.AddHours(-1);
+                        }
+                        else
+                        {
+                            task.ExecuteAt = now;
+                        }
                     }
                 }
 
