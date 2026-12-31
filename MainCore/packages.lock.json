@@ -95,9 +95,9 @@
       },
       "Patchright": {
         "type": "Direct",
-        "requested": "[1.64.1, )",
-        "resolved": "1.64.1",
-        "contentHash": "PtmRAfkimFonbvmCB6/ZB65KvOejx6RKXzMGi05YUaJHJivxEJ1ffuj4OTBW31HJa9KBCpb7KjF96IQ/5IvQsQ==",
+        "requested": "[1.66.1, )",
+        "resolved": "1.66.1",
+        "contentHash": "hg8HSHvF3aUSuo2kVpDraROqfpVkBtG/fkz39aIjbTOSeXBEXZG/h+ChaKqHd9DcAZTJO5UYunY1YKjYlgO3eA==",
         "dependencies": {
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
           "System.ComponentModel.Annotations": "5.0.0"

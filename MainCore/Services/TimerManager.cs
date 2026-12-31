@@ -91,46 +91,49 @@ public sealed class TimerManager
 
         var status = actor.Status;
         if (status != StatusEnums.Online) return;
-        var tasks = actor.Tasks.OrderBy(x => x.ExecuteAt).ToList();
-        if (tasks.Count == 0) return;
-        var task = tasks[0];
+        var task = actor.GetTasks().OrderBy(x => x.ExecuteAt).FirstOrDefault();
+        if (task is null) return;
 
         if (task.ExecuteAt > DateTime.Now) return;
 
-        actor.IsExecuting = true;
-        var cts = new CancellationTokenSource();
-        actor.CancellationTokenSource = cts;
+        // null when a pause/stop was requested after the status check above
+        var cts = actor.BeginExecution(task);
+        if (cts is null) return;
 
-        task.Stage = StageEnums.Executing;
-        _rxQueue.Enqueue(new TasksModified(accountId));
+        IChromeBrowser browser;
+        Outcome<Result> poliResult;
 
-        using var scope = _serviceScopeFactory.CreateScope();
+        // the state set by BeginExecution must be reset even when something throws before the pipeline runs
+        try
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
 
-        ///===========================================================///
-        var browser = _chromeManager.Get(accountId);
+            ///===========================================================///
+            browser = _chromeManager.Get(accountId);
 
-        var contextData = new ContextData(task.Description, browser);
+            var contextData = new ContextData(task.Description, browser);
 
-        ///===========================================================///
-        var resilienceContext = ResilienceContextPool.Shared.Get(cts.Token);
+            ///===========================================================///
+            var resilienceContext = ResilienceContextPool.Shared.Get(cts.Token);
+            try
+            {
+                resilienceContext.Properties.Set(contextDataKey, contextData);
 
-        resilienceContext.Properties.Set(contextDataKey, contextData);
-
-        var poliResult = await _pipeline.ExecuteOutcomeAsync(
-            async (ctx, state) => Outcome.FromResult(await scope.Execute(state, ctx.CancellationToken)),
-            resilienceContext,
-            task);
-
-        ResilienceContextPool.Shared.Return(resilienceContext);
-        ///===========================================================///
-
-        task.Stage = StageEnums.Waiting;
-        _rxQueue.Enqueue(new TasksModified(accountId));
-
-        actor.IsExecuting = false;
-
-        cts.Dispose();
-        actor.CancellationTokenSource = null;
+                poliResult = await _pipeline.ExecuteOutcomeAsync(
+                    async (ctx, state) => Outcome.FromResult(await scope.Execute(state, ctx.CancellationToken)),
+                    resilienceContext,
+                    task);
+            }
+            finally
+            {
+                ResilienceContextPool.Shared.Return(resilienceContext);
+            }
+            ///===========================================================///
+        }
+        finally
+        {
+            actor.EndExecution(task, cts);
+        }
 
         if (poliResult.Exception is not null)
         {
@@ -142,8 +145,7 @@ public sealed class TimerManager
             }
             else
             {
-                var filename = await browser.Screenshot();
-                browser.Logger.Information("Screenshot saved as {FileName}", filename);
+                await TakeScreenshot(browser);
                 browser.Logger.Warning("There is something wrong. Bot is pausing. Last exception is");
                 browser.Logger.Error(ex, "{Message}", ex.Message);
             }
@@ -157,8 +159,7 @@ public sealed class TimerManager
             {
                 if (result.HasError<Stop>() || result.HasError<Retry>())
                 {
-                    var filename = await browser.Screenshot();
-                    browser.Logger.Information(messageTemplate: "Screenshot saved as {FileName}", filename);
+                    await TakeScreenshot(browser);
                     _taskManager.SetStatus(accountId, StatusEnums.Paused);
                 }
                 else if (result.HasError<Skip>())
@@ -172,6 +173,13 @@ public sealed class TimerManager
                 }
                 else if (result.HasError<Cancel>())
                 {
+                    _taskManager.SetStatus(accountId, StatusEnums.Paused);
+                }
+                else
+                {
+                    // Unknown failure: re-running the task would loop forever, so treat it like Stop.
+                    browser.Logger.Warning("Task failed with an unhandled error. Bot is pausing. Errors: {Errors}", string.Join("; ", result.Errors.Select(x => x.Message)));
+                    await TakeScreenshot(browser);
                     _taskManager.SetStatus(accountId, StatusEnums.Paused);
                 }
             }
@@ -188,6 +196,31 @@ public sealed class TimerManager
         using var context = _contextFactory.CreateDbContext();
         var delay = context.ByName(accountId, AccountSettingEnums.TaskDelayMin, AccountSettingEnums.TaskDelayMax);
         await Task.Delay(delay);
+    }
+
+    private static async Task TakeScreenshot(IChromeBrowser browser)
+    {
+        try
+        {
+            var filename = await browser.Screenshot();
+            browser.Logger.Information("Screenshot saved as {FileName}", filename);
+        }
+        catch (Exception ex)
+        {
+            browser.Logger.Warning(ex, "Cannot take screenshot: {Message}", ex.Message);
+        }
+    }
+
+    private Serilog.ILogger GetLogger(AccountId accountId)
+    {
+        try
+        {
+            return _chromeManager.Get(accountId).Logger;
+        }
+        catch
+        {
+            return Serilog.Log.ForContext("AccountId", accountId);
+        }
     }
 
     public void Shutdown()
@@ -215,26 +248,50 @@ public sealed class TimerManager
             return;
         }
 
+        // Shutdown disposes the source, so the token is read once up front
+        var token = cancellationTokenSource.Token;
+
         _ = Task.Run(async () =>
         {
-            while (!_isShutdown && !cancellationTokenSource.Token.IsCancellationRequested)
+            try
             {
-                try
+                while (!_isShutdown && !token.IsCancellationRequested)
                 {
-                    await Execute(accountId);
-                    await Task.Delay(100, cancellationTokenSource.Token);
-                }
-                catch (OperationCanceledException) when (_isShutdown || cancellationTokenSource.Token.IsCancellationRequested)
-                {
-                    break;
-                }
-            }
+                    try
+                    {
+                        await Execute(accountId);
+                        await Task.Delay(100, token);
+                    }
+                    catch (OperationCanceledException) when (_isShutdown || token.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        // an unexpected error must neither end the loop nor make it spin on the same failure
+                        GetLogger(accountId).Error(ex, "Unexpected error while running tasks. Bot is pausing. {Message}", ex.Message);
+                        _taskManager.SetStatus(accountId, StatusEnums.Paused);
 
-            if (_loops.TryRemove(accountId, out var ownedCancellationTokenSource))
-            {
-                ownedCancellationTokenSource.Dispose();
+                        try
+                        {
+                            await Task.Delay(1000, token);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            break;
+                        }
+                    }
+                }
             }
-        }, cancellationTokenSource.Token);
+            finally
+            {
+                // only remove our own entry, a newer loop may already be registered for this account
+                if (_loops.TryRemove(new KeyValuePair<AccountId, CancellationTokenSource>(accountId, cancellationTokenSource)))
+                {
+                    cancellationTokenSource.Dispose();
+                }
+            }
+        }, token);
     }
 
     public record ContextData(string TaskName, IChromeBrowser Browser);

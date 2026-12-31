@@ -14,7 +14,7 @@ using Serilog.Templates;
     typeof(AccountDataLoggingBehavior<,>),
     typeof(TaskNameLoggingBehavior<,>),
     typeof(CommandLoggingBehavior<,>),
-    typeof(ErrorLoggingBehavior<,>),
+    //typeof(ErrorLoggingBehavior<,>),
     typeof(AccountTaskBehavior<,>),
     typeof(VillageTaskBehavior<,>)
 )]

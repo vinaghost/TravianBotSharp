@@ -22,9 +22,9 @@ public sealed partial class SleepTask(
 
         var sleepEnd = GetSleepTime(task.AccountId);
         var result = await sleepCommand.HandleAsync(new(sleepEnd), cancellationToken);
-        if (result.IsFailed) return result;
+        if (result.IsFailed && !result.HasError<Cancel>()) return result;
 
-        result = await openBrowserCommand.HandleAsync(new(browser), cancellationToken);
+        result = await openBrowserCommand.HandleAsync(new(browser), CancellationToken.None);
         if (result.IsFailed) return result;
 
         return ReSchedule.Error(GetNextExecuteTime(task.AccountId));
