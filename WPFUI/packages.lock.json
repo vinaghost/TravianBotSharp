@@ -526,8 +526,8 @@
       },
       "Patchright": {
         "type": "Transitive",
-        "resolved": "1.64.1",
-        "contentHash": "PtmRAfkimFonbvmCB6/ZB65KvOejx6RKXzMGi05YUaJHJivxEJ1ffuj4OTBW31HJa9KBCpb7KjF96IQ/5IvQsQ==",
+        "resolved": "1.66.1",
+        "contentHash": "hg8HSHvF3aUSuo2kVpDraROqfpVkBtG/fkz39aIjbTOSeXBEXZG/h+ChaKqHd9DcAZTJO5UYunY1YKjYlgO3eA==",
         "dependencies": {
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
           "System.ComponentModel.Annotations": "5.0.0"
@@ -746,7 +746,7 @@
           "Immediate.Handlers": "[4.2.0, )",
           "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.12, )",
           "Microsoft.Extensions.Hosting": "[10.0.12, )",
-          "Patchright": "[1.64.1, )",
+          "Patchright": "[1.66.1, )",
           "Polly": "[8.8.0, )",
           "ReactiveUI": "[24.2.0, )",
           "Serilog": "[4.4.0, )",
